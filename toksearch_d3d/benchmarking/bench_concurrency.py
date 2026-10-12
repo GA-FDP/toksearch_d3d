@@ -111,13 +111,16 @@ TRANSPORTS = {
                        "PTDATA_PTSERVERS": "athena.gat.com:PTSERVER"},
                "mds_location": "remote://atlas.gat.com", "mds_treepath": None},
     # Direct BeeGFS reads from a DTN: shotfiles under archives/ptdata/*/<shot/10>x/,
-    # tree files under archives/mdsplus. The ptserver chain is emptied so a miss
+    # tree files under archives/mdsplus (diagnostic trees in shots/; code trees
+    # such as EFIT in codes/ with a 10-digit zero-padded shot layout). The ptserver chain is emptied so a miss
     # fails instead of falling back to the network.
     "beegfs": {"env": {"FDP_STORE_ROOT": None, "default_tree_path": None,
                        "TOKSEARCH_MDS_DEFAULT": None, "PTDATA_JSON_INDEX_DIR": None, "PTDATA_PTSERVERS": "",
                        "SYS_D3": ";".join(sorted(glob.glob(f"{BEEGFS}/ptdata/ptdata*")))},
                "mds_location": None,
-               "mds_treepath": f"{BEEGFS}/mdsplus/shots/~t/~f~e/~d~c;{BEEGFS}/mdsplus/models/~t"},
+               "mds_treepath": (f"{BEEGFS}/mdsplus/shots/~t/~f~e/~d~c;"
+                     f"{BEEGFS}/mdsplus/codes/~t/~j~i/~h~g/~f~e/~d~c;"
+                     f"{BEEGFS}/mdsplus/models/~t")},
 }
 
 
