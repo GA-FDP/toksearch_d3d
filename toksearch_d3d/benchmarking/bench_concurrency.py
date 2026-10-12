@@ -14,6 +14,9 @@ misconfiguration fails instead of falling back to another tier:
   onsite  — on-site ptserver (athena) and mdsip server (atlas); index, SYS_D3
             and the FDP store variables are cleared
   beegfs  — direct BeeGFS file reads from a DTN; ptserver chain emptied
+  fdp     — the origin's exthandler services: fdp:// mdsip for trees and the
+            HTTP point endpoint for PTDATA; index, tree paths and ptserver
+            chain cleared so the tree-file and index tiers cannot answer
 Other flags: --repeats N (repeat the worker sweep), --label TEXT (stored in
 every CSV row), --shot-list FILE (explicit shots, one per line, replaces
 --shots/--start-shot), --ptservers HOST:NAME (override PTDATA_PTSERVERS, for controls).
@@ -118,15 +121,26 @@ TRANSPORTS = {
     # Direct BeeGFS reads from a DTN: shotfiles under archives/ptdata/*/<shot/10>x/,
     # tree files under archives/mdsplus (diagnostic trees in shots/; code trees
     # such as EFIT in codes/ with a 10-digit zero-padded shot layout). The ptserver chain is emptied so a miss
-    # fails instead of falling back to the network.
+    # fails instead of falling back to the network. The chain must be the
+    # literal "none": an empty string resolves to the built-in athena default.
     "beegfs": {"env": {"FDP_STORE_ROOT": None, "default_tree_path": None,
                        "TOKSEARCH_MDS_DEFAULT": None, "PTDATA_HTTP_ENDPOINTS": None,
-                       "PTDATA_JSON_INDEX_DIR": None, "PTDATA_PTSERVERS": "",
+                       "PTDATA_JSON_INDEX_DIR": None, "PTDATA_PTSERVERS": "none",
                        "SYS_D3": ";".join(sorted(glob.glob(f"{BEEGFS}/ptdata/ptdata*")))},
                "mds_location": None,
                "mds_treepath": (f"{BEEGFS}/mdsplus/shots/~t/~f~e/~d~c;"
                      f"{BEEGFS}/mdsplus/codes/~t/~j~i/~h~g/~f~e/~d~c;"
                      f"{BEEGFS}/mdsplus/models/~t")},
+    # The origin's exthandler services, run under `fdp run` for the token:
+    # trees via the fdp:// mdsip relay (one mdsip process per connection) and
+    # PTDATA via the HTTP point endpoint (one request per fetch, the origin
+    # resolves the shotfile). Tree paths, the JSON index and the ptserver chain
+    # are cleared so neither tree files nor index reads can answer instead.
+    "fdp": {"env": {"default_tree_path": None, "TOKSEARCH_MDS_DEFAULT": None,
+                    "FDP_STORE_ROOT": None, "PTDATA_JSON_INDEX_DIR": None, "PTDATA_PTSERVERS": "none",
+                    "PTDATA_HTTP_ENDPOINTS": "https://fdp-d3d-origin.nationalresearchplatform.org:8443/fdp-d3d"},
+            "mds_location": "fdp://fdp-d3d-origin.nationalresearchplatform.org:8443/mdsip",
+            "mds_treepath": None},
 }
 
 
@@ -304,7 +318,8 @@ def main():
         help="Path for CSV output (optional)"
     )
     parser.add_argument("--transport", choices=sorted(TRANSPORTS), default="pelican",
-                        help="data path: pelican (default), onsite (athena/atlas) or beegfs (DTN files)")
+                        help="data path: pelican (default), onsite (athena/atlas), beegfs (DTN files) "
+                             "or fdp (origin exthandler: fdp:// mdsip + HTTP point endpoint)")
     parser.add_argument("--repeats", type=int, default=1,
                         help="repeat the whole worker-count sweep this many times (default 1)")
     parser.add_argument("--label", default="", help="free text stored in every CSV row")
