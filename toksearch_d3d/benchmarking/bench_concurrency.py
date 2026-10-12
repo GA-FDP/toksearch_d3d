@@ -6,7 +6,7 @@ server-side concurrency limits.
 
 Supports two modes:
   ptdata — PtDataSignal (small scalar time-series, e.g. "ip")
-  mds    — MdsSignal via Pelican (larger arrays, e.g. "\\psirz" from efit01)
+  mds    — MdsSignal, read over the chosen transport (larger arrays, e.g. "\\psirz" from efit01)
 
 Transports (--transport, default pelican), each isolated by environment so a
 misconfiguration fails instead of falling back to another tier:
@@ -16,6 +16,9 @@ misconfiguration fails instead of falling back to another tier:
   beegfs  — direct BeeGFS file reads from a DTN; ptserver chain emptied
 Other flags: --repeats N (repeat the worker sweep), --label TEXT (stored in
 every CSV row), --ptservers HOST:NAME (override PTDATA_PTSERVERS, for controls).
+
+Worker processes are reused (loky) across worker counts and repeats, so only
+the very first sweep step is cold.
 
 Usage:
     fdp run python -m toksearch_d3d.benchmarking.bench_concurrency
@@ -33,10 +36,13 @@ import os
 import re
 import socket
 import statistics
-import sys
 import time
 
 from toksearch import MdsSignal, Pipeline
+# Imported at module top ON PURPOSE: importing toksearch_d3d runs
+# apply_environment(), which setdefault()s PTDATA_JSON_INDEX_DIR, FDP_STORE_ROOT,
+# default_tree_path etc. apply_transport must run AFTER this so its pops stick.
+from toksearch_d3d import PtDataSignal
 # toksearch_d3d (and so ptdata) is imported lazily in make_signal so the
 # transport environment is applied before anything can read PTDATA_*.
 
@@ -84,7 +90,6 @@ def expand_signals(specs):
 def make_signal(spec, mode, transport):
     """Create a signal object from a spec string, mode and transport."""
     if mode == "ptdata":
-        from toksearch_d3d import PtDataSignal
         return PtDataSignal(spec)
     # MDS mode: spec is "tree:signal" or just "signal" (default tree: efit01)
     if ":" in spec:
@@ -107,7 +112,8 @@ TRANSPORTS = {
     # On-site servers: the ptserver chain on athena and the mdsip server on
     # atlas. The index and SYS_D3 are cleared so no other tier can answer.
     "onsite": {"env": {"FDP_STORE_ROOT": None, "default_tree_path": None,
-                       "TOKSEARCH_MDS_DEFAULT": None, "PTDATA_JSON_INDEX_DIR": None, "SYS_D3": None,
+                       "TOKSEARCH_MDS_DEFAULT": None, "PTDATA_HTTP_ENDPOINTS": None,
+                       "PTDATA_JSON_INDEX_DIR": None, "SYS_D3": None,
                        "PTDATA_PTSERVERS": "athena.gat.com:PTSERVER"},
                "mds_location": "remote://atlas.gat.com", "mds_treepath": None},
     # Direct BeeGFS reads from a DTN: shotfiles under archives/ptdata/*/<shot/10>x/,
@@ -115,7 +121,8 @@ TRANSPORTS = {
     # such as EFIT in codes/ with a 10-digit zero-padded shot layout). The ptserver chain is emptied so a miss
     # fails instead of falling back to the network.
     "beegfs": {"env": {"FDP_STORE_ROOT": None, "default_tree_path": None,
-                       "TOKSEARCH_MDS_DEFAULT": None, "PTDATA_JSON_INDEX_DIR": None, "PTDATA_PTSERVERS": "",
+                       "TOKSEARCH_MDS_DEFAULT": None, "PTDATA_HTTP_ENDPOINTS": None,
+                       "PTDATA_JSON_INDEX_DIR": None, "PTDATA_PTSERVERS": "",
                        "SYS_D3": ";".join(sorted(glob.glob(f"{BEEGFS}/ptdata/ptdata*")))},
                "mds_location": None,
                "mds_treepath": (f"{BEEGFS}/mdsplus/shots/~t/~f~e/~d~c;"
@@ -124,13 +131,27 @@ TRANSPORTS = {
 }
 
 
-def apply_transport(name):
+def apply_transport(name, extra_unset=()):
+    """Apply a transport's environment (set or pop) and verify the pops held.
+
+    extra_unset: further variables to pop (per-tree path variables) for
+    non-pelican transports. Exits if beegfs has no ptdata directories here.
+    """
     t = TRANSPORTS[name]
-    for k, v in t["env"].items():
+    if name == "beegfs" and not t["env"]["SYS_D3"]:
+        raise SystemExit("beegfs transport: no /mnt/beegfs/data/archives/ptdata/* "
+                         "directories on this host")
+    env = dict(t["env"])
+    if name != "pelican":
+        env.update({k: None for k in extra_unset})
+    for k, v in env.items():
         if v is None:
             os.environ.pop(k, None)
         else:
             os.environ[k] = v
+    for k, v in env.items():
+        if v is None:
+            assert k not in os.environ, k
     return t
 
 
@@ -199,6 +220,7 @@ def percentile(data, p):
 
 def summarize(wall_time, per_shot):
     """Compute summary statistics from a benchmark run."""
+    nan = float("nan")
     ok_times = [s["elapsed"] for s in per_shot if s["ok"] and s["elapsed"] is not None]
     n_ok = sum(1 for s in per_shot if s["ok"])
     n_err = len(per_shot) - n_ok
@@ -213,11 +235,11 @@ def summarize(wall_time, per_shot):
         "wall_time": wall_time,
         "n_ok": n_ok,
         "n_err": n_err,
-        "shots_per_sec": len(per_shot) / wall_time if wall_time > 0 else 0,
-        "avg": statistics.mean(ok_times) if ok_times else 0,
-        "median": statistics.median(ok_times) if ok_times else 0,
-        "p95": percentile(ok_times, 95),
-        "max": max(ok_times) if ok_times else 0,
+        "shots_per_sec": (n_ok / wall_time if wall_time > 0 else 0) if n_ok else nan,
+        "avg": statistics.mean(ok_times) if ok_times else nan,
+        "median": statistics.median(ok_times) if ok_times else nan,
+        "p95": percentile(ok_times, 95) if ok_times else nan,
+        "max": max(ok_times) if ok_times else nan,
         "errors": errors,
     }
 
@@ -275,23 +297,20 @@ def main():
     )
     parser.add_argument(
         "--warmup", type=int, default=5,
-        help="Number of warmup shots run serially before timing (default: 5)"
+        help="Number of warmup shots run serially once, before all repeats (default: 5)"
     )
     parser.add_argument(
         "--output", default=None,
         help="Path for CSV output (optional)"
     )
-    parser.add_argument("--transport", choices=sorted(TRANSPORTS), default="pelican")
-    parser.add_argument("--repeats", type=int, default=1)
+    parser.add_argument("--transport", choices=sorted(TRANSPORTS), default="pelican",
+                        help="data path: pelican (default), onsite (athena/atlas) or beegfs (DTN files)")
+    parser.add_argument("--repeats", type=int, default=1,
+                        help="repeat the whole worker-count sweep this many times (default 1)")
     parser.add_argument("--label", default="", help="free text stored in every CSV row")
     parser.add_argument("--ptservers", default=None,
                         help="override PTDATA_PTSERVERS after the transport is applied (for controls)")
     args = parser.parse_args()
-
-    # Apply the transport before any PtData/MDSplus call and before workers fork.
-    transport = apply_transport(args.transport)
-    if args.ptservers is not None:
-        os.environ["PTDATA_PTSERVERS"] = args.ptservers
 
     # Apply mode-specific defaults
     if args.start_shot is None:
@@ -303,6 +322,14 @@ def main():
     # Split on commas not inside brackets
     raw_specs = [s.strip() for s in re.split(r',(?![^\[]*\])', args.signals)]
     signal_specs = expand_signals(raw_specs)
+
+    # Apply the transport before any PtData/MDSplus call and before workers
+    # fork (the package defaults were set at import, so the pops stick).
+    trees = ({spec.split(":", 1)[0] if ":" in spec else "efit01" for spec in signal_specs}
+             if args.mode == "mds" else set())
+    transport = apply_transport(args.transport, [f"{t}_path" for t in trees])
+    if args.ptservers is not None:
+        os.environ["PTDATA_PTSERVERS"] = args.ptservers
     shots = list(range(args.start_shot, args.start_shot + args.shots))
 
     print(f"=== FDP Concurrency Benchmark ({args.mode}) ===")
