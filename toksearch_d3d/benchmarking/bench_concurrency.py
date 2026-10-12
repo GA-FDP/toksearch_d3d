@@ -8,11 +8,21 @@ Supports two modes:
   ptdata — PtDataSignal (small scalar time-series, e.g. "ip")
   mds    — MdsSignal via Pelican (larger arrays, e.g. "\\psirz" from efit01)
 
+Transports (--transport, default pelican), each isolated by environment so a
+misconfiguration fails instead of falling back to another tier:
+  pelican — Pelican/OSDF object store; run under `fdp run`, which sets the env
+  onsite  — on-site ptserver (athena) and mdsip server (atlas); index, SYS_D3
+            and the FDP store variables are cleared
+  beegfs  — direct BeeGFS file reads from a DTN; ptserver chain emptied
+Other flags: --repeats N (repeat the worker sweep), --label TEXT (stored in
+every CSV row), --ptservers HOST:NAME (override PTDATA_PTSERVERS, for controls).
+
 Usage:
     fdp run python -m toksearch_d3d.benchmarking.bench_concurrency
     fdp run python -m toksearch_d3d.benchmarking.bench_concurrency --mode mds --shots 100
     fdp run python -m toksearch_d3d.benchmarking.bench_concurrency --workers 1,2,4,8,16 --shots 200
     fdp run python -m toksearch_d3d.benchmarking.bench_concurrency --output results.csv
+    python -m toksearch_d3d.benchmarking.bench_concurrency --transport onsite --repeats 3 --label dtn1
 """
 
 import argparse
@@ -96,13 +106,15 @@ TRANSPORTS = {
     "pelican": {"env": {}, "mds_location": None, "mds_treepath": None},
     # On-site servers: the ptserver chain on athena and the mdsip server on
     # atlas. The index and SYS_D3 are cleared so no other tier can answer.
-    "onsite": {"env": {"PTDATA_JSON_INDEX_DIR": None, "SYS_D3": None,
+    "onsite": {"env": {"FDP_STORE_ROOT": None, "default_tree_path": None,
+                       "TOKSEARCH_MDS_DEFAULT": None, "PTDATA_JSON_INDEX_DIR": None, "SYS_D3": None,
                        "PTDATA_PTSERVERS": "athena.gat.com:PTSERVER"},
                "mds_location": "remote://atlas.gat.com", "mds_treepath": None},
     # Direct BeeGFS reads from a DTN: shotfiles under archives/ptdata/*/<shot/10>x/,
     # tree files under archives/mdsplus. The ptserver chain is emptied so a miss
     # fails instead of falling back to the network.
-    "beegfs": {"env": {"PTDATA_JSON_INDEX_DIR": None, "PTDATA_PTSERVERS": "",
+    "beegfs": {"env": {"FDP_STORE_ROOT": None, "default_tree_path": None,
+                       "TOKSEARCH_MDS_DEFAULT": None, "PTDATA_JSON_INDEX_DIR": None, "PTDATA_PTSERVERS": "",
                        "SYS_D3": ";".join(sorted(glob.glob(f"{BEEGFS}/ptdata/ptdata*")))},
                "mds_location": None,
                "mds_treepath": f"{BEEGFS}/mdsplus/shots/~t/~f~e/~d~c;{BEEGFS}/mdsplus/models/~t"},
