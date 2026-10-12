@@ -43,8 +43,6 @@ from toksearch import MdsSignal, Pipeline
 # apply_environment(), which setdefault()s PTDATA_JSON_INDEX_DIR, FDP_STORE_ROOT,
 # default_tree_path etc. apply_transport must run AFTER this so its pops stick.
 from toksearch_d3d import PtDataSignal
-# toksearch_d3d (and so ptdata) is imported lazily in make_signal so the
-# transport environment is applied before anything can read PTDATA_*.
 
 
 def expand_signals(specs):
@@ -151,7 +149,8 @@ def apply_transport(name, extra_unset=()):
             os.environ[k] = v
     for k, v in env.items():
         if v is None:
-            assert k not in os.environ, k
+            if k in os.environ:
+                raise RuntimeError(f"{k} re-entered the environment after the transport cleared it")
     return t
 
 
