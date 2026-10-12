@@ -17,13 +17,18 @@ Usage:
 
 import argparse
 import csv
+import datetime
+import glob
+import os
 import re
+import socket
 import statistics
 import sys
 import time
 
 from toksearch import MdsSignal, Pipeline
-from toksearch_d3d import PtDataSignal
+# toksearch_d3d (and so ptdata) is imported lazily in make_signal so the
+# transport environment is applied before anything can read PTDATA_*.
 
 
 def expand_signals(specs):
@@ -66,20 +71,55 @@ def expand_signals(specs):
     return expanded
 
 
-def make_signal(spec, mode):
-    """Create a signal object from a spec string and mode."""
+def make_signal(spec, mode, transport):
+    """Create a signal object from a spec string, mode and transport."""
     if mode == "ptdata":
+        from toksearch_d3d import PtDataSignal
         return PtDataSignal(spec)
+    # MDS mode: spec is "tree:signal" or just "signal" (default tree: efit01)
+    if ":" in spec:
+        tree, signal = spec.split(":", 1)
     else:
-        # MDS mode: spec is "tree:signal" or just "signal" (default tree: efit01)
-        if ":" in spec:
-            tree, signal = spec.split(":", 1)
+        tree, signal = "efit01", spec
+    # MdsSignal has no treepath keyword; a plain path string in `location`
+    # is used as the tree path, and 'remote://host' selects a server.
+    location = transport["mds_location"]
+    if transport["mds_treepath"] is not None:
+        location = transport["mds_treepath"]
+    return MdsSignal(signal, tree, location=location)
+
+
+BEEGFS = "/mnt/beegfs/data/archives"
+TRANSPORTS = {
+    # Pelican/OSDF: run under `fdp run`, which sets PTDATA_JSON_INDEX_DIR and
+    # the tree paths. Nothing to do here.
+    "pelican": {"env": {}, "mds_location": None, "mds_treepath": None},
+    # On-site servers: the ptserver chain on athena and the mdsip server on
+    # atlas. The index and SYS_D3 are cleared so no other tier can answer.
+    "onsite": {"env": {"PTDATA_JSON_INDEX_DIR": None, "SYS_D3": None,
+                       "PTDATA_PTSERVERS": "athena.gat.com:PTSERVER"},
+               "mds_location": "remote://atlas.gat.com", "mds_treepath": None},
+    # Direct BeeGFS reads from a DTN: shotfiles under archives/ptdata/*/<shot/10>x/,
+    # tree files under archives/mdsplus. The ptserver chain is emptied so a miss
+    # fails instead of falling back to the network.
+    "beegfs": {"env": {"PTDATA_JSON_INDEX_DIR": None, "PTDATA_PTSERVERS": "",
+                       "SYS_D3": ";".join(sorted(glob.glob(f"{BEEGFS}/ptdata/ptdata*")))},
+               "mds_location": None,
+               "mds_treepath": f"{BEEGFS}/mdsplus/shots/~t/~f~e/~d~c;{BEEGFS}/mdsplus/models/~t"},
+}
+
+
+def apply_transport(name):
+    t = TRANSPORTS[name]
+    for k, v in t["env"].items():
+        if v is None:
+            os.environ.pop(k, None)
         else:
-            tree, signal = "efit01", spec
-        return MdsSignal(signal, tree, location=None)
+            os.environ[k] = v
+    return t
 
 
-def build_pipeline(shots, signal_specs, mode):
+def build_pipeline(shots, signal_specs, mode, transport):
     """Build a pipeline that times each shot's fetch."""
     pipe = Pipeline(shots)
 
@@ -89,7 +129,7 @@ def build_pipeline(shots, signal_specs, mode):
 
     for spec in signal_specs:
         label = spec.replace("\\", "").replace(":", "_")
-        pipe.fetch(label, make_signal(spec, mode))
+        pipe.fetch(label, make_signal(spec, mode, transport))
 
     @pipe.map
     def stop_timer(rec):
@@ -106,9 +146,9 @@ def build_pipeline(shots, signal_specs, mode):
     return pipe
 
 
-def run_benchmark(shots, signal_specs, mode, num_workers):
+def run_benchmark(shots, signal_specs, mode, num_workers, transport):
     """Run a single benchmark pass and return per-shot results."""
-    pipe = build_pipeline(shots, signal_specs, mode)
+    pipe = build_pipeline(shots, signal_specs, mode, transport)
 
     t0 = time.time()
     if num_workers == 1:
@@ -184,7 +224,8 @@ def print_table(rows):
 def write_csv(path, rows):
     """Write results to a CSV file."""
     fields = ["workers", "wall_time", "n_ok", "n_err", "shots_per_sec",
-              "avg", "median", "p95", "max"]
+              "avg", "median", "p95", "max", "transport", "mode", "signals",
+              "n_shots", "repeat", "host", "label", "timestamp"]
     with open(path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
@@ -225,7 +266,17 @@ def main():
         "--output", default=None,
         help="Path for CSV output (optional)"
     )
+    parser.add_argument("--transport", choices=sorted(TRANSPORTS), default="pelican")
+    parser.add_argument("--repeats", type=int, default=1)
+    parser.add_argument("--label", default="", help="free text stored in every CSV row")
+    parser.add_argument("--ptservers", default=None,
+                        help="override PTDATA_PTSERVERS after the transport is applied (for controls)")
     args = parser.parse_args()
+
+    # Apply the transport before any PtData/MDSplus call and before workers fork.
+    transport = apply_transport(args.transport)
+    if args.ptservers is not None:
+        os.environ["PTDATA_PTSERVERS"] = args.ptservers
 
     # Apply mode-specific defaults
     if args.start_shot is None:
@@ -248,22 +299,29 @@ def main():
     if args.warmup > 0:
         warmup_shots = shots[:args.warmup]
         print(f"Warmup: {args.warmup} shots (serial)...", end=" ", flush=True)
-        wt, _ = run_benchmark(warmup_shots, signal_specs, args.mode, num_workers=1)
+        wt, _ = run_benchmark(warmup_shots, signal_specs, args.mode, num_workers=1, transport=transport)
         print(f"done ({wt:.1f}s)")
         print()
 
     rows = []
-    for nw in worker_counts:
-        print(f"Running with {nw} worker(s)...", end=" ", flush=True)
-        wall_time, per_shot = run_benchmark(shots, signal_specs, args.mode, num_workers=nw)
-        s = summarize(wall_time, per_shot)
-        s["workers"] = nw
-        rows.append(s)
-        print(f"{wall_time:.1f}s  ({s['n_ok']} ok, {s['n_err']} err)")
+    for rep in range(args.repeats):
+        for nw in worker_counts:
+            print(f"[repeat {rep + 1}/{args.repeats}] Running with {nw} worker(s)...", end=" ", flush=True)
+            wall_time, per_shot = run_benchmark(shots, signal_specs, args.mode,
+                                                num_workers=nw, transport=transport)
+            s = summarize(wall_time, per_shot)
+            s.update({
+                "workers": nw, "transport": args.transport, "mode": args.mode,
+                "signals": ",".join(signal_specs), "n_shots": args.shots,
+                "repeat": rep, "host": socket.gethostname(), "label": args.label,
+                "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            })
+            rows.append(s)
+            print(f"{wall_time:.1f}s  ({s['n_ok']} ok, {s['n_err']} err)")
 
-        if s["errors"]:
-            for msg, count in sorted(s["errors"].items(), key=lambda x: -x[1])[:3]:
-                print(f"  [{count}x] {msg}")
+            if s["errors"]:
+                for msg, count in sorted(s["errors"].items(), key=lambda x: -x[1])[:3]:
+                    print(f"  [{count}x] {msg}")
 
     print()
     print_table(rows)
