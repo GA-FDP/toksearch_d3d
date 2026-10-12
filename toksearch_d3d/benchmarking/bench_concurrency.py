@@ -15,7 +15,8 @@ misconfiguration fails instead of falling back to another tier:
             and the FDP store variables are cleared
   beegfs  — direct BeeGFS file reads from a DTN; ptserver chain emptied
 Other flags: --repeats N (repeat the worker sweep), --label TEXT (stored in
-every CSV row), --ptservers HOST:NAME (override PTDATA_PTSERVERS, for controls).
+every CSV row), --shot-list FILE (explicit shots, one per line, replaces
+--shots/--start-shot), --ptservers HOST:NAME (override PTDATA_PTSERVERS, for controls).
 
 Worker processes are reused (loky) across worker counts and repeats, so only
 the very first sweep step is cold.
@@ -339,20 +340,26 @@ def main():
     if args.shot_list is not None:
         shots = []
         with open(args.shot_list) as f:
-            for line in f:
+            for lineno, line in enumerate(f, 1):
                 line = line.split("#", 1)[0].strip()
-                if line:
+                if not line:
+                    continue
+                try:
                     shots.append(int(line))
+                except ValueError:
+                    parser.error(f"{args.shot_list}:{lineno}: not a shot number: {line!r}")
         if not shots:
             parser.error(f"--shot-list {args.shot_list} contains no shots")
         shots_desc = f"{len(shots)} from {args.shot_list}"
+        shot_range = f"{min(shots)}-{max(shots)}"
     else:
         shots = list(range(args.start_shot, args.start_shot + args.shots))
         shots_desc = str(args.shots)
+        shot_range = f"{shots[0]}-{shots[-1]}"
     n_shots = len(shots)
 
     print(f"=== FDP Concurrency Benchmark ({args.mode}) ===")
-    print(f"Shots: {shots_desc} ({shots[0]}-{shots[-1]})  Signals: {', '.join(signal_specs)}")
+    print(f"Shots: {shots_desc} ({shot_range})  Signals: {', '.join(signal_specs)}")
     print(f"Worker counts: {worker_counts}")
     print()
 
