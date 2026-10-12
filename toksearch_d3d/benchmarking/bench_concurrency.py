@@ -309,7 +309,14 @@ def main():
     parser.add_argument("--label", default="", help="free text stored in every CSV row")
     parser.add_argument("--ptservers", default=None,
                         help="override PTDATA_PTSERVERS after the transport is applied (for controls)")
+    parser.add_argument(
+        "--shot-list", default=None, metavar="FILE",
+        help="File with one shot per line (blank lines and # comments ignored); "
+             "replaces --shots/--start-shot"
+    )
     args = parser.parse_args()
+    if args.shot_list is not None and args.start_shot is not None:
+        parser.error("--shot-list and --start-shot are mutually exclusive")
 
     # Apply mode-specific defaults
     if args.start_shot is None:
@@ -329,10 +336,23 @@ def main():
     transport = apply_transport(args.transport, [f"{t}_path" for t in trees])
     if args.ptservers is not None:
         os.environ["PTDATA_PTSERVERS"] = args.ptservers
-    shots = list(range(args.start_shot, args.start_shot + args.shots))
+    if args.shot_list is not None:
+        shots = []
+        with open(args.shot_list) as f:
+            for line in f:
+                line = line.split("#", 1)[0].strip()
+                if line:
+                    shots.append(int(line))
+        if not shots:
+            parser.error(f"--shot-list {args.shot_list} contains no shots")
+        shots_desc = f"{len(shots)} from {args.shot_list}"
+    else:
+        shots = list(range(args.start_shot, args.start_shot + args.shots))
+        shots_desc = str(args.shots)
+    n_shots = len(shots)
 
     print(f"=== FDP Concurrency Benchmark ({args.mode}) ===")
-    print(f"Shots: {args.shots} ({shots[0]}-{shots[-1]})  Signals: {', '.join(signal_specs)}")
+    print(f"Shots: {shots_desc} ({shots[0]}-{shots[-1]})  Signals: {', '.join(signal_specs)}")
     print(f"Worker counts: {worker_counts}")
     print()
 
@@ -353,7 +373,7 @@ def main():
             s = summarize(wall_time, per_shot)
             s.update({
                 "workers": nw, "transport": args.transport, "mode": args.mode,
-                "signals": ",".join(signal_specs), "n_shots": args.shots,
+                "signals": ",".join(signal_specs), "n_shots": n_shots,
                 "repeat": rep, "host": socket.gethostname(), "label": args.label,
                 "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
             })
