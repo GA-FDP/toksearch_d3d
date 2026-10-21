@@ -326,6 +326,13 @@ def main():
     parser.add_argument("--ptservers", default=None,
                         help="override PTDATA_PTSERVERS after the transport is applied (for controls)")
     parser.add_argument(
+        "--index-dir", default=None, metavar="DIR",
+        help="beegfs only: a local JSON index directory whose ext_location values "
+             "point at the mount (rewrite_json_index.py), so a fetch opens one "
+             "shotfile; without it ptdata opens every shotfile of the shot to find "
+             "the pointname"
+    )
+    parser.add_argument(
         "--shot-list", default=None, metavar="FILE",
         help="File with one shot per line (blank lines and # comments ignored); "
              "replaces --shots/--start-shot"
@@ -350,6 +357,11 @@ def main():
     trees = ({spec.split(":", 1)[0] if ":" in spec else "efit01" for spec in signal_specs}
              if args.mode == "mds" else set())
     transport = apply_transport(args.transport, [f"{t}_path" for t in trees])
+    if args.index_dir is not None:
+        if args.transport != "beegfs":
+            parser.error("--index-dir applies to the beegfs transport only")
+        os.environ["PTDATA_JSON_INDEX_DIR"] = args.index_dir
+        os.environ.pop("PTDATA_JSON_INDEX_PATTERN", None)  # DIR is the index itself, not a parent
     if args.ptservers is not None:
         os.environ["PTDATA_PTSERVERS"] = args.ptservers
     if args.shot_list is not None:
