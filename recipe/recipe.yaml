@@ -83,6 +83,10 @@ requirements:
     # the WHOLE file (the locator union is discriminated on kind), not just
     # that entry -- so this floor is what keeps the catalog loadable.
     - fdp-schema >=0.3.0
+    # __init__ imports fdp.environment to set the env and export the login
+    # token before libXrdCl loads. Before 0.13.0, importing fdp loaded
+    # libXrdCl itself, so the token arrived too late (TreeFOPENR).
+    - fdp >=0.13.0
     # PtDataSignal reads ExtractedData.text, the decoded text of an ASCII point.
     - ptdata >=2.13.0,<3
     - filelock >=3
@@ -106,11 +110,8 @@ tests:
         - tests/
     requirements:
       run:
-        # `fdp run` is invoked above; fdp is no longer a release run-dep
-        # of toksearch_d3d (Phase 1 catalog migration), but the recipe
-        # test driver still needs it. Declared here so the test env has it.
-        # 0.12.1: `fdp snapshot save` records the d3drdb snapshot (TestPinning).
-        - fdp >=0.12.1
+        # `fdp run` is invoked above.
+        - fdp >=0.13.0
   # NOTE: removed the `python: imports: - toksearch_d3d` test. It ran
   # `import toksearch_d3d` in a clean env (no FDP env vars set), which
   # triggered libfdpio + libXrdCl load with no XRD_PLUGINCONFDIR, hanging

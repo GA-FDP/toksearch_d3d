@@ -33,7 +33,7 @@ matplotlib = "*"
 filelock = ">=3"
 # Phase 1 catalog migration. `fdp` is needed for the recipe test step
 # (which runs `fdp run testit.py`); `fdp-schema` is needed by fdp.catalog.
-fdp = ">=0.12.1"
+fdp = ">=0.13.0"
 fdp-schema = ">=0.3.0"
 # connect_d3drdb() reads a published snapshot through DuckDB (D2).
 python-duckdb = ">=1.5,<2"
