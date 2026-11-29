@@ -98,7 +98,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/fastapi-cli-0.0.32-pyhcf101f3_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/fastapi-core-0.165.0-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/fastar-0.12.0-py313h81a4f30_3.conda
-      - conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-0.12.4-pyh4616a5c_0.conda
+      - conda: https://conda.anaconda.org/ga-fdp/label/staging/noarch/fdp-0.13.0-pyh4616a5c_0.conda
       - conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-schema-0.3.0-pyh4616a5c_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/ffmpeg-9.1.0-gpl_hac98dcb_900.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/ffmpy-1.0.0-pyh017c687_0.conda
@@ -1936,9 +1936,9 @@ packages:
   - pkg:pypi/fastar?source=hash-mapping
   size: 347381
   timestamp: 1794955785333
-- conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-0.12.4-pyh4616a5c_0.conda
-  sha256: fbc80c45bd41a62c418fc775ff522007da58574c36ea8c3961047bbbf24e717d
-  md5: c4799e7ba6ed24c067d5976b201dfb25
+- conda: https://conda.anaconda.org/ga-fdp/label/staging/noarch/fdp-0.13.0-pyh4616a5c_0.conda
+  sha256: e97ea2725d98e003fd6da7133b4dfaef05aec9028bff910023d2edcc73c6613d
+  md5: 1dd29cda2ba10c58b48016efe8dcef00
   depends:
   - python
   - xrdcl-pelican-fdp
@@ -1949,8 +1949,8 @@ packages:
   constrains:
   - ptdata >=2.11.3
   license: Apache-2.0
-  size: 191541
-  timestamp: 1794004783250
+  size: 192405
+  timestamp: 1795970011395
 - conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-schema-0.3.0-pyh4616a5c_0.conda
   sha256: b5232cebe5d42f6ec5e657d467b9a9ea07db3b012feceb4bae7845941a05f332
   md5: 8d2c9eb6f4211ae8c183cb8fe47c475e
@@ -8056,7 +8056,7 @@ packages:
   timestamp: 1795478201391
 - pypi: ./
   name: toksearch-d3d
-  version: 0.19.0+0.g23c62c5.dirty
+  version: 0.19.0+4.g032cb3e
   sha256: a7bcdd9617cd7d89fb6e6797f7d7fc888e936c9578bcb69e5e6c10e60687d601
   requires_python: '>=3.11'
 - conda: https://conda.anaconda.org/conda-forge/noarch/tomli-2.4.1-pyhcf101f3_0.conda
