@@ -20,6 +20,14 @@ locators:
       - pelican://osg-htc.org:443/fdp-d3d/archives/mdsplus/shots/~t/~f~e/~d~c
     auth: { kind: bearer_token, env: BEARER_TOKEN }
 
+  # The origin's mdsip relay. `fdp` exports it as FDP_MDSIP_URL, and
+  # toksearch's MdsSignal(location=None) reads through it: TDI runs next to
+  # the data. The mds_tree locator above stays for location='pelican'.
+  - kind: mdsip
+    name: main
+    url: fdp://fdp-d3d-origin.nationalresearchplatform.org:8443/mdsip
+    auth: { kind: bearer_token, env: BEARER_TOKEN }
+
   - kind: ptdata_indexed
     name: main
     transport: pelican
