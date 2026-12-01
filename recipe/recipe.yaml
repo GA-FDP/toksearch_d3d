@@ -63,7 +63,8 @@ requirements:
     # pairing with 2.18.1 would document something false (df["shot"] raises).
     # 2.19.0 settles and replays the d3drdb snapshot at compute(): a pipeline
     # pins it for its workers, and Pipeline.from_snapshot replays a saved one.
-    - toksearch >=2.19.0
+    # 2.25.0 routes location=None through FDP_MDSIP_URL; on stock mdsplus + mdsip-pelican.
+    - toksearch >=2.25.0
     - python-duckdb >=1.5,<2
     # conda-forge's osx-arm64 extension cannot be installed (re-signing its
     # prefix-rewritten binary fails), so macOS loads DuckDB's own signed
@@ -75,12 +76,15 @@ requirements:
     - if: noarch_platform == "osx"
       then:
         - __osx
-        - toksearch >=2.22.0
+        # 2.25.0 routes location=None through FDP_MDSIP_URL; on stock mdsplus + mdsip-pelican.
+        - toksearch >=2.25.0
     - sqlglot >=30
     # d3d.yaml declares a sql_snapshot locator. An older fdp-schema rejects
     # the WHOLE file (the locator union is discriminated on kind), not just
-    # that entry -- so this floor is what keeps the catalog loadable.
-    - fdp-schema >=0.3.0
+    # that entry -- so this floor is what keeps the catalog loadable. The same
+    # holds for the mdsip locator: an older fdp-schema rejects the whole
+    # catalog because of the `mdsip` kind, so the floor is 0.4.0.
+    - fdp-schema >=0.4.0
     # PtDataSignal reads ExtractedData.text, the decoded text of an ASCII point.
     - ptdata >=2.13.0,<3
     - imas_composer >=0.2.4,<0.3
@@ -109,7 +113,8 @@ tests:
         # of toksearch_d3d (Phase 1 catalog migration), but the recipe
         # test driver still needs it. Declared here so the test env has it.
         # 0.12.1: `fdp snapshot save` records the d3drdb snapshot (TestPinning).
-        - fdp >=0.12.1
+        # 0.14.0: the first fdp that exports FDP_MDSIP_URL.
+        - fdp >=0.14.0
   # NOTE: removed the `python: imports: - toksearch_d3d` test. It ran
   # `import toksearch_d3d` in a clean env (no FDP env vars set), which
   # triggered libfdpio + libXrdCl load with no XRD_PLUGINCONFDIR, hanging

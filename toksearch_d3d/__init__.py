@@ -215,7 +215,9 @@ outer join, so a channel is NaN where it has no measurement; use
 **Specifying a data location** with ``location=``: accepts the same formats
 as ``MdsSignal`` — a filesystem path for local trees, or
 ``'remote://server'``.  Under the FDP/Pelican stack ``fdp run`` sets the
-environment up, so the default ``None`` is correct::
+environment up, so the default ``None`` is correct: it reads through the
+DIII-D mdsip relay (``FDP_MDSIP_URL``), and ``location='pelican'`` reads the
+tree files over Pelican instead::
 
     ImasSignal('equilibrium.time_slice.global_quantities.ip',
                location='remote://atlas.gat.com')

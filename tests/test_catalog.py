@@ -12,9 +12,12 @@ class TestD3DCatalog(unittest.TestCase):
         from toksearch_d3d.data import d3d_yaml
         t = load_tokamak(d3d_yaml)
         self.assertEqual(t.name, "d3d")
-        self.assertEqual(len(t.locators), 4)
+        self.assertEqual(len(t.locators), 5)
         kinds = {l.kind for l in t.locators}
-        self.assertEqual(kinds, {"mds_tree", "ptdata_indexed", "sql", "sql_snapshot"})
+        self.assertEqual(kinds, {"mds_tree", "mdsip", "ptdata_indexed", "sql", "sql_snapshot"})
+        mdsip = next(l for l in t.locators if l.kind == "mdsip")
+        self.assertEqual(mdsip.url, "fdp://fdp-d3d-origin.nationalresearchplatform.org:8443/mdsip")
+        self.assertEqual(mdsip.auth.env, "BEARER_TOKEN")
         snap = next(l for l in t.locators if l.kind == "sql_snapshot")
         self.assertEqual(snap.name, "d3drdb")
         self.assertEqual(snap.base_url, "pelican://osg-htc.org:443/fdp-d3d/metadata/d3drdb")

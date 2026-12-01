@@ -17,3 +17,5 @@ The canonical fdp CLI documentation lives in the `toksearch_d3d` package docstri
 Access it with: `help(toksearch_d3d)` or `python -c "help(toksearch_d3d)"`
 
 Covers: fdp run, fdp env, fdp ls, authentication (bearer token), environment variables, available DIII-D data, and DIII-D gotchas.
+
+Under `fdp run`, `MdsSignal`'s default `location=None` reads through the DIII-D mdsip relay (`FDP_MDSIP_URL`); `location='pelican'` reads the tree files over Pelican.
