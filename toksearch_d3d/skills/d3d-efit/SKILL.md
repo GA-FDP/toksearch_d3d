@@ -240,8 +240,9 @@ ImasSignal('equilibrium.time_slice.global_quantities.q_95', efit_tree='EFIT02') 
 
 `fdp ls /fdp-d3d/archives/mdsplus/codes/` lists the 54 code trees available.
 Run under `fdp run python`; in-process `setup_environment()` is too late for
-MDSplus-over-Pelican. Scaling past one shot: fork workers **before** any XrdCl
-use, or use the `spawn` start method — see the FDP notes on fork-after-XrdCl.
+MDSplus-over-Pelican. Scaling past one shot with PTData reads over XrdCl: fork
+workers **before** any XrdCl use, or use the `spawn` start method — see the FDP
+notes on fork-after-XrdCl.
 
 ## Authority order for definitions
 

@@ -14,11 +14,10 @@
 
 [workspace]
 name = "toksearch_d3d"
-# toksearch 2.24.0 sits in staging until an fdp-core bless promotes it.
-# Staging is LAST and only toksearch is pinned to it: pixi channel priority
-# is strict, so staging listed first would hand this env every staged
-# candidate. Drop it once 2.24.0 is promoted, or the locked URLs 404.
 channels = ["conda-forge", "ga-fdp", "ga-fdp/label/staging"]
+# Staging carries newer builds of packages ga-fdp also has (mdsip-fdp,
+# toksearch, fdp, fdp-schema); strict priority would never look past ga-fdp.
+channel-priority = "disabled"
 platforms = ["linux-64"]
 
 [dependencies]
@@ -27,14 +26,14 @@ python = ">=3.11"
 # the lowest, so the dev env ran toksearch 2.12.0 -- which still forwarded
 # `record=` to gather, a signature removed in 2.14.0. Tests then failed here
 # for a reason that had nothing to do with the code under test.
-toksearch = { version = ">=2.24.0", channel = "ga-fdp/label/staging" }
+toksearch = ">=2.25.0"
 ptdata = ">=2.13.0,<3"
 matplotlib = "*"
 filelock = ">=3"
 # Phase 1 catalog migration. `fdp` is needed for the recipe test step
 # (which runs `fdp run testit.py`); `fdp-schema` is needed by fdp.catalog.
-fdp = ">=0.13.0"
-fdp-schema = ">=0.3.0"
+fdp = ">=0.14.0"
+fdp-schema = ">=0.4.0"
 # connect_d3drdb() reads a published snapshot through DuckDB (D2).
 python-duckdb = ">=1.5,<2"
 duckdb-extension-httpfs = ">=1.5,<2"
@@ -50,7 +49,8 @@ python-kaleido = ">=1.2.0,<2"
 # toksearch's full run-deps surface from its conda recipe. Mirror
 # them here so the editable install gets the same environment as a
 # released conda install would.
-mdsplus-xrdcl = ">=1.1.0,<2"
+mdsplus = ">=7.160.3,<8"
+mdsip-pelican = ">=0.5.0"
 numpy = ">=1.22,<3"
 pymssql = "*"
 ray-core = "*"
