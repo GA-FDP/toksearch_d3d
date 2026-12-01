@@ -116,7 +116,9 @@ tests:
       run:
         # `fdp run` is invoked above.
         # 0.14.0: the first fdp that exports FDP_MDSIP_URL.
-        - fdp >=0.14.0
+        # 0.14.2: MDS_PATH puts mdsip-fdp's PTDATA2 ahead of stock mdsplus's
+        # tdi/d3d, which does not compile; ImasSignal ECE needs it.
+        - fdp >=0.14.2
   # NOTE: removed the `python: imports: - toksearch_d3d` test. It ran
   # `import toksearch_d3d` in a clean env (no FDP env vars set), which
   # triggered libfdpio + libXrdCl load with no XRD_PLUGINCONFDIR, hanging
