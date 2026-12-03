@@ -104,8 +104,11 @@ requirements:
 
 tests:
   - script:
-      env:
-        BEARER_TOKEN: ${{ env.get("BEARER_TOKEN", default="") }}
+      # A secret reaches the test as an environment variable but, unlike an
+      # env entry, is never rendered into the package (info/recipe, info/tests).
+      # Unset on forks and offline builds; the live tests then self-skip.
+      secrets:
+        - BEARER_TOKEN
       content:
         # --fast-exit avoids Python's interpreter shutdown hang on
         # C-extension worker threads (libfdpio/XRootD/Pelican). Test
