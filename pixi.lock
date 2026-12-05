@@ -95,8 +95,8 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/fastapi-cli-0.0.32-pyhcf101f3_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/fastapi-core-0.165.0-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/fastar-0.12.0-py313h81a4f30_3.conda
-      - conda: https://conda.anaconda.org/ga-fdp/label/staging/noarch/fdp-0.14.2-pyh4616a5c_0.conda
-      - conda: https://conda.anaconda.org/ga-fdp/label/staging/noarch/fdp-schema-0.5.0-pyh4616a5c_0.conda
+      - conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-0.14.2-pyh4616a5c_0.conda
+      - conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-schema-0.5.0-pyh4616a5c_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/ffmpeg-9.1.0-gpl_hac98dcb_900.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/ffmpy-1.0.0-pyh017c687_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/filelock-4.3.2-pyh5ded981_0.conda
@@ -319,8 +319,8 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/matplotlib-base-3.11.2-py313he85fb2c_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/matplotlib-inline-0.2.2-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/mcp-1.30.0-pyhd8ed1ab_0.conda
-      - conda: https://conda.anaconda.org/ga-fdp/label/staging/linux-64/mdsip-fdp-0.5.1-h40d0544_0.conda
-      - conda: https://conda.anaconda.org/ga-fdp/label/staging/linux-64/mdsip-pelican-0.5.1-h40d0544_0.conda
+      - conda: https://conda.anaconda.org/ga-fdp/linux-64/mdsip-fdp-0.5.1-h40d0544_0.conda
+      - conda: https://conda.anaconda.org/ga-fdp/linux-64/mdsip-pelican-0.5.1-h40d0544_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/mdsplus-7.160.3-py313pl5321hf3cf789_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/mdurl-0.1.2-pyhd8ed1ab_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/mistune-3.4.0-pyh5ded981_0.conda
@@ -465,7 +465,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/tinycss2-1.4.0-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/tk-8.6.13-noxft_h1df4ec4_4.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/tokenizers-0.23.3-py313h66371a1_3.conda
-      - conda: https://conda.anaconda.org/ga-fdp/label/staging/linux-64/toksearch-2.25.0-py313h7eb5d7c_0.conda
+      - conda: https://conda.anaconda.org/ga-fdp/linux-64/toksearch-2.25.0-py313h7eb5d7c_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tomli-2.5.0-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tomlkit-0.14.0-pyha770c72_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/tornado-6.6.1-py313hd42f317_1.conda
@@ -1883,7 +1883,7 @@ packages:
   - pkg:pypi/fastar?source=hash-mapping
   size: 347381
   timestamp: 1794955785333
-- conda: https://conda.anaconda.org/ga-fdp/label/staging/noarch/fdp-0.14.2-pyh4616a5c_0.conda
+- conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-0.14.2-pyh4616a5c_0.conda
   sha256: 48ed40832502e0ed6c73d31edd2f624002fb21c2f9e981477d9279cec315b7fb
   md5: 3cb2a1d232907496fc58e54739731e6a
   depends:
@@ -1898,7 +1898,7 @@ packages:
   license: Apache-2.0
   size: 193981
   timestamp: 1796160651185
-- conda: https://conda.anaconda.org/ga-fdp/label/staging/noarch/fdp-schema-0.5.0-pyh4616a5c_0.conda
+- conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-schema-0.5.0-pyh4616a5c_0.conda
   sha256: 77cd7401f0b42dd34aa8823296d064eaa816a06af48842b4468985c9e7608e30
   md5: dbc0e298075228a443bd3b281fd6ad9a
   depends:
@@ -5347,7 +5347,7 @@ packages:
   license_family: MIT
   size: 56027
   timestamp: 1794422336457
-- conda: https://conda.anaconda.org/ga-fdp/label/staging/linux-64/mdsip-fdp-0.5.1-h40d0544_0.conda
+- conda: https://conda.anaconda.org/ga-fdp/linux-64/mdsip-fdp-0.5.1-h40d0544_0.conda
   sha256: 820bacf71aff2458bfbb7d5ab4e764d0ba0543b3241ee527d983395e79e37b39
   md5: b9260bdeb8626fb5d16ab6e2a1f0a7d5
   depends:
@@ -5359,7 +5359,7 @@ packages:
   license: Apache-2.0
   size: 42585
   timestamp: 1796144988380
-- conda: https://conda.anaconda.org/ga-fdp/label/staging/linux-64/mdsip-pelican-0.5.1-h40d0544_0.conda
+- conda: https://conda.anaconda.org/ga-fdp/linux-64/mdsip-pelican-0.5.1-h40d0544_0.conda
   sha256: 56669bdd8c466bbc316554a2221d5c62ed29aa688949d3352385aef9f5df055c
   md5: 0860a898ec8001accd895a1de8b3bf3e
   depends:
@@ -7960,7 +7960,7 @@ packages:
   - pkg:pypi/tokenizers?source=hash-mapping
   size: 2541157
   timestamp: 1794778060085
-- conda: https://conda.anaconda.org/ga-fdp/label/staging/linux-64/toksearch-2.25.0-py313h7eb5d7c_0.conda
+- conda: https://conda.anaconda.org/ga-fdp/linux-64/toksearch-2.25.0-py313h7eb5d7c_0.conda
   sha256: 35c839389950c3348f63c0ec0879d33a6c25e2abf8b9bbdaef7249902d8b1de9
   md5: 20966545925cce30937b2b033fb44300
   depends:
