@@ -96,7 +96,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/fastapi-core-0.165.0-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/fastar-0.12.0-py313h81a4f30_3.conda
       - conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-0.14.2-pyh4616a5c_0.conda
-      - conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-schema-0.5.0-pyh4616a5c_0.conda
+      - conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-schema-0.6.0-pyh4616a5c_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/ffmpeg-9.1.0-gpl_hac98dcb_900.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/ffmpy-1.0.0-pyh017c687_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/filelock-4.3.2-pyh5ded981_0.conda
@@ -1898,17 +1898,17 @@ packages:
   license: Apache-2.0
   size: 193981
   timestamp: 1796160651185
-- conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-schema-0.5.0-pyh4616a5c_0.conda
-  sha256: 77cd7401f0b42dd34aa8823296d064eaa816a06af48842b4468985c9e7608e30
-  md5: dbc0e298075228a443bd3b281fd6ad9a
+- conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-schema-0.6.0-pyh4616a5c_0.conda
+  sha256: c5e825b77fecb89164c2c41a325e3cce891b2710248b0edb2b219d6668f9f81a
+  md5: 47475ae9989154dc277a41e3368f5934
   depends:
   - python >=3.11
   - pydantic >=2
   - pyyaml
   - python
   license: Apache-2.0
-  size: 24752
-  timestamp: 1796140267259
+  size: 25648
+  timestamp: 1796528171489
 - conda: https://conda.anaconda.org/conda-forge/linux-64/ffmpeg-9.1.0-gpl_hac98dcb_900.conda
   sha256: e3a957ad108bddfd78bd2b03f7bd67c581520d8a92de1bf48fba4f047de40400
   md5: c767293cccf2ec13f0a0281540da6a06
@@ -8001,7 +8001,7 @@ packages:
   timestamp: 1796143234464
 - pypi: ./
   name: toksearch-d3d
-  version: 0.20.0+5.g0358584
+  version: 0.20.0+8.gdbcd07b.dirty
   sha256: a7bcdd9617cd7d89fb6e6797f7d7fc888e936c9578bcb69e5e6c10e60687d601
   requires_python: '>=3.11'
 - conda: https://conda.anaconda.org/conda-forge/noarch/tomli-2.4.1-pyhcf101f3_0.conda

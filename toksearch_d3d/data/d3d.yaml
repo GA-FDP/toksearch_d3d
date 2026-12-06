@@ -53,6 +53,16 @@ locators:
     id_pattern: "d3drdb_*"
     auth: { kind: bearer_token, env: BEARER_TOKEN }
 
+  # The shared append-only CMF store and per-user share areas (spec
+  # 2026-12-03-cmf-append-only-store-design). `fdp-cli login --write` gets one
+  # create token per prefix; writes go to the origin directly, never through
+  # caches. No `auth`: write tokens are not BEARER_TOKEN.
+  - kind: cmf_store
+    name: main
+    write_url: https://fdp-d3d-origin.nationalresearchplatform.org:8443/fdp-d3d
+    store_path: /cmf/store
+    users_path: /users
+
 extra_env:
   D3DATA: "yes"
   SYS_D3_DELIM: ";"
