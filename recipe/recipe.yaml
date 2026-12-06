@@ -84,7 +84,9 @@ requirements:
     # that entry -- so this floor is what keeps the catalog loadable. The same
     # holds for the mdsip locator: an older fdp-schema rejects the whole
     # catalog because of the `mdsip` kind, so the floor is 0.4.0.
-    - fdp-schema >=0.4.0
+    # 0.6.0: d3d.yaml declares a cmf_store locator, which older fdp-schema
+    # rejects (the whole catalog fails to load).
+    - fdp-schema >=0.6.0
     # PtDataSignal reads ExtractedData.text, the decoded text of an ASCII point.
     - ptdata >=2.13.0,<3
     - imas_composer >=0.2.4,<0.3
