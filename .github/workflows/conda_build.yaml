@@ -52,6 +52,15 @@ jobs:
           pixi global install rattler-build
           cd recipe && bash run_build.sh ${HOME}/outdir
 
+      - name: Scan the packages for tokens
+        # Before any upload: recipe-test env entries are rendered into packages.
+        uses: GA-FDP/.github/actions/scan-packages@ff8c24cb1519dab4c66740f880ee3fbdb9352ca3 # scan-packages v1
+        with:
+          packages: ~/outdir
+          forbidden-values: |
+            ${{ secrets.BEARER_TOKEN }}
+            ${{ secrets.ANACONDA_API_TOKEN }}
+
       - name: Keep the built packages for the test and publish jobs
         uses: actions/upload-artifact@v4
         with:
@@ -162,6 +171,15 @@ jobs:
           fi
           printf 'ARTIFACTS<<EOF\n%s\nEOF\n' "$(printf '%s\n' "${built[@]}")" >> $GITHUB_ENV
           echo "version ${VERSION}: ${#built[@]} artifact(s)"
+
+      - name: Scan the packages for tokens
+        # Before any upload: recipe-test env entries are rendered into packages.
+        uses: GA-FDP/.github/actions/scan-packages@ff8c24cb1519dab4c66740f880ee3fbdb9352ca3 # scan-packages v1
+        with:
+          packages: ~/outdir
+          forbidden-values: |
+            ${{ secrets.BEARER_TOKEN }}
+            ${{ secrets.ANACONDA_API_TOKEN }}
 
       - name: Upload to staging
         if: startsWith(github.ref, 'refs/tags/staging-')
