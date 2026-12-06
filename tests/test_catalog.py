@@ -12,9 +12,19 @@ class TestD3DCatalog(unittest.TestCase):
         from toksearch_d3d.data import d3d_yaml
         t = load_tokamak(d3d_yaml)
         self.assertEqual(t.name, "d3d")
-        self.assertEqual(len(t.locators), 5)
+        self.assertEqual(len(t.locators), 6)
         kinds = {l.kind for l in t.locators}
-        self.assertEqual(kinds, {"mds_tree", "mdsip", "ptdata_indexed", "sql", "sql_snapshot"})
+        self.assertEqual(kinds, {"mds_tree", "mdsip", "ptdata_indexed", "sql",
+                                 "sql_snapshot", "cmf_store"})
+        store = next(l for l in t.locators if l.kind == "cmf_store")
+        self.assertEqual(
+            store.write_url,
+            "https://fdp-d3d-origin.nationalresearchplatform.org:8443/fdp-d3d")
+        self.assertEqual(store.store_path, "/cmf/store")
+        self.assertEqual(store.users_path, "/users")
+        # Write tokens are not BEARER_TOKEN; fdp.auth.bearer_env must keep
+        # finding the read token's variable on the other locators.
+        self.assertIsNone(store.auth)
         mdsip = next(l for l in t.locators if l.kind == "mdsip")
         self.assertEqual(mdsip.url, "fdp://fdp-d3d-origin.nationalresearchplatform.org:8443/mdsip")
         self.assertEqual(mdsip.auth.env, "BEARER_TOKEN")

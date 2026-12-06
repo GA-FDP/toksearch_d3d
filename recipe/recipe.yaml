@@ -86,7 +86,9 @@ requirements:
     # that entry -- so this floor is what keeps the catalog loadable. The same
     # holds for the mdsip locator: an older fdp-schema rejects the whole
     # catalog because of the `mdsip` kind, so the floor is 0.4.0.
-    - fdp-schema >=0.4.0
+    # 0.6.0: d3d.yaml declares a cmf_store locator, which older fdp-schema
+    # rejects (the whole catalog fails to load).
+    - fdp-schema >=0.6.0
     # __init__ imports fdp.environment to set the env and export the login
     # token before libXrdCl loads (0.13.0); 0.14.0 is the first fdp that
     # exports FDP_MDSIP_URL, which toksearch 2.25.0's MdsSignal reads; 0.14.2

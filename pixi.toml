@@ -33,7 +33,7 @@ filelock = ">=3"
 # Phase 1 catalog migration. `fdp` is needed for the recipe test step
 # (which runs `fdp run testit.py`); `fdp-schema` is needed by fdp.catalog.
 fdp = ">=0.14.2"
-fdp-schema = ">=0.4.0"
+fdp-schema = ">=0.6.0"
 # connect_d3drdb() reads a published snapshot through DuckDB (D2).
 python-duckdb = ">=1.5,<2"
 duckdb-extension-httpfs = ">=1.5,<2"
