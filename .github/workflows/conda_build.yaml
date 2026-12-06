@@ -117,12 +117,12 @@ jobs:
           done
           f=$(ls channel/noarch/toksearch_d3d-*.conda | head -1)
           VERSION=$(basename "$f" | cut -d- -f2)
-          # The same command and test requirement as the recipe's test.
+          # The live suite. It is not in the recipe, so the token never reaches a build.
           pixi exec \
             -c "file://${PWD}/channel" -c ga-fdp/label/staging -c ga-fdp -c conda-forge \
             -s "python ${{ matrix.python }}.*" \
             -s "toksearch_d3d ==${VERSION}" \
-            -s "fdp >=0.12.1" \
+            -s "fdp >=0.14.2" \
             -- bash -c "test ! -e toksearch_d3d \
                 && python -c 'import sys, toksearch_d3d; f = toksearch_d3d.__file__; print(sys.version, f); assert \"site-packages\" in f, f' \
                 && python -m fdp run bash -c 'cd tests && python testit.py --fast-exit'"

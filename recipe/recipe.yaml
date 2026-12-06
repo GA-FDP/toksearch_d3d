@@ -103,33 +103,15 @@ requirements:
     - pelicanplatform >=7.24.3,<8
 
 tests:
-  - script:
-      # A secret reaches the test as an environment variable but, unlike an
-      # env entry, is never rendered into the package (info/recipe, info/tests).
-      # Unset on forks and offline builds; the live tests then self-skip.
-      secrets:
-        - BEARER_TOKEN
-      content:
-        # --fast-exit avoids Python's interpreter shutdown hang on
-        # C-extension worker threads (libfdpio/XRootD/Pelican). Test
-        # outcomes and exit code are preserved; see testit.py for details.
-        - python -m fdp run bash -c 'cd tests && python testit.py --fast-exit'
-    files:
-      source:
-        - tests/
-    requirements:
-      run:
-        # `fdp run` is invoked above.
-        # 0.14.0: the first fdp that exports FDP_MDSIP_URL.
-        # 0.14.2: MDS_PATH puts mdsip-fdp's PTDATA2 ahead of stock mdsplus's
-        # tdi/d3d, which does not compile; ImasSignal ECE needs it.
-        - fdp >=0.14.2
-  # NOTE: removed the `python: imports: - toksearch_d3d` test. It ran
-  # `import toksearch_d3d` in a clean env (no FDP env vars set), which
-  # triggered libfdpio + libXrdCl load with no XRD_PLUGINCONFDIR, hanging
-  # for 30+ minutes on Pelican plugin registration. The script test above
-  # already exercises imports (testit.py imports toksearch_d3d under
-  # `fdp run`, which sets the env first).
+  # Network-free on purpose: no token reaches a recipe, so none can be
+  # rendered into the package. The live suite (tests/testit.py against the
+  # origin) runs in CI's test job on the built artifact.
+  - package_contents:
+      site_packages:
+        - toksearch_d3d
+        - toksearch_d3d.signal
+  # NOTE: no `python: imports:` test. `import toksearch_d3d` in a clean env
+  # (no FDP env vars) once hung 30+ minutes on Pelican plugin registration.
 
 about:
   license: Apache-2.0
