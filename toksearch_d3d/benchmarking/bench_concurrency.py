@@ -10,7 +10,8 @@ Supports two modes:
 
 Transports (--transport, default pelican), each isolated by environment so a
 misconfiguration fails instead of falling back to another tier:
-  pelican — Pelican/OSDF object store; run under `fdp run`, which sets the env
+  pelican — Pelican/OSDF per-object reads under `fdp run`: PTDATA through the
+            JSON index, trees through the mdsip-pelican thick client
   onsite  — on-site ptserver (athena) and mdsip server (atlas); index, SYS_D3
             and the FDP store variables are cleared
   beegfs  — direct BeeGFS file reads from a DTN; ptserver chain emptied
@@ -108,9 +109,15 @@ def make_signal(spec, mode, transport):
 
 BEEGFS = "/mnt/beegfs/data/archives"
 TRANSPORTS = {
-    # Pelican/OSDF: run under `fdp run`, which sets PTDATA_JSON_INDEX_DIR and
-    # the tree paths. Nothing to do here.
-    "pelican": {"env": {}, "mds_location": None, "mds_treepath": None},
+    # Pelican/OSDF per-object reads: run under `fdp run`, which sets
+    # PTDATA_JSON_INDEX_DIR and default_tree_path. Trees open in this process
+    # through the mdsip-pelican thick client (location='pelican'); with no
+    # location MdsSignal would prefer the fdp:// relay, so FDP_MDSIP_URL is
+    # cleared too. The HTTP endpoint and ptserver chain are emptied so a miss
+    # errors instead of being answered by another tier.
+    "pelican": {"env": {"FDP_MDSIP_URL": None, "PTDATA_HTTP_ENDPOINTS": None,
+                        "PTDATA_PTSERVERS": "none"},
+                "mds_location": "pelican", "mds_treepath": None},
     # On-site servers: the ptserver chain on athena and the mdsip server on
     # atlas. The index and SYS_D3 are cleared so no other tier can answer.
     "onsite": {"env": {"FDP_STORE_ROOT": None, "default_tree_path": None,
@@ -272,11 +279,26 @@ def print_table(rows):
         )
 
 
+STACK_PACKAGES = ("fdp-core", "fdp", "toksearch", "toksearch_d3d", "ptdata",
+                  "mdsplus", "mdsip-fdp", "mdsip-pelican", "xrdcl-pelican-fdp", "libfdpio2")
+
+
+def stack_versions():
+    """Installed versions of the data-path packages, from the env's conda-meta."""
+    found = {}
+    for path in glob.glob(os.path.join(os.environ.get("CONDA_PREFIX", ""), "conda-meta", "*.json")):
+        name, version, _build = os.path.basename(path)[:-5].rsplit("-", 2)
+        if name in STACK_PACKAGES:
+            found[name] = version
+    return " ".join(f"{p}={found[p]}" for p in STACK_PACKAGES if p in found)
+
+
 def write_csv(path, rows):
     """Write results to a CSV file."""
     fields = ["workers", "wall_time", "n_ok", "n_err", "shots_per_sec",
               "avg", "median", "p95", "max", "transport", "mode", "signals",
-              "n_shots", "repeat", "host", "label", "timestamp"]
+              "n_shots", "repeat", "host", "label", "timestamp", "stack",
+              "store_snapshot"]
     with open(path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
@@ -385,7 +407,10 @@ def main():
         shot_range = f"{shots[0]}-{shots[-1]}"
     n_shots = len(shots)
 
+    stack = stack_versions()
+    store_snapshot = os.environ.get("FDP_STORE_SNAPSHOT", "")
     print(f"=== FDP Concurrency Benchmark ({args.mode}) ===")
+    print(f"Stack: {stack or '(no conda-meta found)'}")
     print(f"Shots: {shots_desc} ({shot_range})  Signals: {', '.join(signal_specs)}")
     print(f"Worker counts: {worker_counts}")
     print()
@@ -410,6 +435,7 @@ def main():
                 "signals": ",".join(signal_specs), "n_shots": n_shots,
                 "repeat": rep, "host": socket.gethostname(), "label": args.label,
                 "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                "stack": stack, "store_snapshot": store_snapshot,
             })
             rows.append(s)
             print(f"{wall_time:.1f}s  ({s['n_ok']} ok, {s['n_err']} err)")
