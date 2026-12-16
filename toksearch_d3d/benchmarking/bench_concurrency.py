@@ -176,9 +176,27 @@ def apply_transport(name, extra_unset=()):
     return t
 
 
-def build_pipeline(shots, signal_specs, mode, transport):
+def pinned_environment(extra=()):
+    """The parent's final value (None = unset) of every variable a transport touches."""
+    keys = {k for t in TRANSPORTS.values() for k in t["env"]}
+    keys |= {"FDP_MDSIP_URL", "PTDATA_JSON_INDEX_PATTERN", "PTDATA_PTSERVERS", *extra}
+    return {k: os.environ.get(k) for k in sorted(keys)}
+
+
+def build_pipeline(shots, signal_specs, mode, transport, pinned):
     """Build a pipeline that times each shot's fetch."""
     pipe = Pipeline(shots)
+
+    # A worker process re-imports toksearch_d3d, whose fdp defaults are
+    # setdefault()ed back into the cleared variables (the Pelican index, the
+    # store root, the tree path); restore the parent's choice before fetching.
+    @pipe.map
+    def pin_environment(rec):
+        for k, v in pinned.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
     @pipe.map
     def start_timer(rec):
@@ -203,9 +221,9 @@ def build_pipeline(shots, signal_specs, mode, transport):
     return pipe
 
 
-def run_benchmark(shots, signal_specs, mode, num_workers, transport):
+def run_benchmark(shots, signal_specs, mode, num_workers, transport, pinned):
     """Run a single benchmark pass and return per-shot results."""
-    pipe = build_pipeline(shots, signal_specs, mode, transport)
+    pipe = build_pipeline(shots, signal_specs, mode, transport, pinned)
 
     t0 = time.time()
     if num_workers == 1:
@@ -407,6 +425,7 @@ def main():
         shot_range = f"{shots[0]}-{shots[-1]}"
     n_shots = len(shots)
 
+    pinned = pinned_environment([f"{t}_path" for t in trees])
     stack = stack_versions()
     store_snapshot = os.environ.get("FDP_STORE_SNAPSHOT", "")
     print(f"=== FDP Concurrency Benchmark ({args.mode}) ===")
@@ -419,7 +438,8 @@ def main():
     if args.warmup > 0:
         warmup_shots = shots[:args.warmup]
         print(f"Warmup: {args.warmup} shots (serial)...", end=" ", flush=True)
-        wt, _ = run_benchmark(warmup_shots, signal_specs, args.mode, num_workers=1, transport=transport)
+        wt, _ = run_benchmark(warmup_shots, signal_specs, args.mode, num_workers=1,
+                              transport=transport, pinned=pinned)
         print(f"done ({wt:.1f}s)")
         print()
 
@@ -428,7 +448,7 @@ def main():
         for nw in worker_counts:
             print(f"[repeat {rep + 1}/{args.repeats}] Running with {nw} worker(s)...", end=" ", flush=True)
             wall_time, per_shot = run_benchmark(shots, signal_specs, args.mode,
-                                                num_workers=nw, transport=transport)
+                                                num_workers=nw, transport=transport, pinned=pinned)
             s = summarize(wall_time, per_shot)
             s.update({
                 "workers": nw, "transport": args.transport, "mode": args.mode,
