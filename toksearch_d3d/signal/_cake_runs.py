@@ -35,6 +35,7 @@ class CakeRun:
     efit: Optional[int]
     omfit_profs: Optional[int]
     excluded: tuple = ()
+    blocked: frozenset = frozenset()
 
     def upload_id(self, tree):
         """The upload id of ``tree`` ("efit" or "omfit_profs"), or None."""
@@ -42,8 +43,7 @@ class CakeRun:
 
     def eligible(self, tree):
         """Whether the latest-run rule may pick this run for ``tree``."""
-        return not any(r == "ignored" or r.endswith(": " + tree)
-                       for r in self.excluded)
+        return tree not in self.blocked
 
 
 class CakeRuns:
@@ -102,36 +102,41 @@ def load(conn):
     uploads = {}   # iri_id -> {tree: (upload_id, ignored)}
     owners = {}    # (tree, upload_id) -> {iri_id}
     for iri, tree, uid, ignored in _rows(conn, _UPLOADS_SQL):
-        tree, iri, uid = tree.strip().upper(), int(iri), int(uid)
+        iri, uid = int(iri), int(uid)
         # No run has two uploads of one tree (checked 2026-12-18); if one
         # appears, the higher id is the later upload.
         prev = uploads.setdefault(iri, {}).get(tree)
         if prev is None or uid > prev[0]:
             uploads[iri][tree] = (uid, bool(ignored))
         owners.setdefault((tree, uid), set()).add(iri)
-    deleted = {(t.strip().upper(), int(r)) for t, r in _rows(conn, _DELETED_SQL)}
+    deleted = {(t, int(r)) for t, r in _rows(conn, _DELETED_SQL)}
 
     by_shot = {}
     for iri, shot, tag, run_date, ignored in _rows(conn, _RUNS_SQL):
         iri = int(iri)
         reasons = ["ignored"] if ignored else []
+        blocked = set(TREES.values()) if ignored else set()
         ids = {}
         for tree, name in TREES.items():
             up = uploads.get(iri, {}).get(tree)
             if up is None:
                 ids[name] = None
                 reasons.append("no upload: " + name)
+                blocked.add(name)
                 continue
             uid, up_ignored = up
             ids[name] = uid
             if up_ignored:
                 reasons.append("upload ignored: " + name)
+                blocked.add(name)
             if (tree, uid) in deleted:
                 reasons.append("deleted: " + name)
+                blocked.add(name)
             if len(owners[(tree, uid)]) > 1:
                 reasons.append("shared upload id: " + name)
+                blocked.add(name)
         run = CakeRun(iri, int(shot), (tag or "").rstrip(), run_date,
-                      ids["efit"], ids["omfit_profs"], tuple(reasons))
+                      ids["efit"], ids["omfit_profs"], tuple(reasons), frozenset(blocked))
         by_shot.setdefault(run.shot, []).append(run)
     for rs in by_shot.values():
         rs.sort(key=lambda r: r.iri_id)
