@@ -1,3 +1,4 @@
+import os
 import unittest
 from unittest import mock
 
@@ -28,6 +29,8 @@ class TestLatest(unittest.TestCase):
         c = catalogue(runs, uploads)
         self.assertEqual(c.latest(204352, "CAKE_FDP_ida_lite", "efit").iri_id,
                          2043520005)
+        self.assertFalse(c.get(2043520006).eligible("efit"))
+        self.assertFalse(c.get(2043520006).eligible("omfit_profs"))
 
     def test_an_ignored_upload_skips_that_tree_only(self):
         runs, uploads = fx.shot_204352()
@@ -93,6 +96,13 @@ class TestNoCakeRun(unittest.TestCase):
             c.latest(1, "CAKE_FDP", "efit")
         self.assertIn("the live code_rundb", str(cm.exception))
 
+    def test_the_snapshot_id_names_where_it_looked(self):
+        conn = mock.MagicMock(wraps=fx.build(*fx.shot_204352()))
+        conn.snapshot = "code_rundb_X"
+        with self.assertRaises(NoCakeRun) as cm:
+            load(conn).latest(1, "CAKE_FDP", "efit")
+        self.assertIn("code_rundb_X", str(cm.exception))
+
     def test_get_unknown(self):
         with self.assertRaises(NoCakeRun):
             catalogue(*fx.shot_204352()).get(42)
@@ -122,6 +132,17 @@ class TestProcessCache(unittest.TestCase):
         connect.return_value.__enter__.return_value = built
         with mock.patch.dict("os.environ",
                              {"FDP_SQL_SNAPSHOT_CODE_RUNDB": "code_rundb_A"}):
+            a = _cake_runs.runs(connect)
+            b = _cake_runs.runs(connect)
+        self.assertIs(a, b)
+        self.assertEqual(connect.call_count, 1)
+
+    def test_an_unset_pin_is_cached_too(self):
+        connect = mock.MagicMock()
+        connect.return_value.__enter__.side_effect = (
+            lambda: fx.build(*fx.shot_204352()))
+        with mock.patch.dict("os.environ", clear=False):
+            os.environ.pop("FDP_SQL_SNAPSHOT_CODE_RUNDB", None)
             a = _cake_runs.runs(connect)
             b = _cake_runs.runs(connect)
         self.assertIs(a, b)
