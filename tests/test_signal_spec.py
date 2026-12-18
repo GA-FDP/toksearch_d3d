@@ -29,7 +29,6 @@ that rather than wrapping the test.
 """
 
 import unittest
-from unittest import mock
 
 from toksearch.provenance import canonical_json
 
@@ -90,24 +89,15 @@ class TestPtDataSignalSpec(unittest.TestCase):
 
 
 class TestCakeSignalSpec(unittest.TestCase):
-    """CakeSignal, with the cake-db download stubbed out.
+    """CakeSignal's identity: the tree, the tag and any named runs."""
 
-    `ensure_local_cake_db` is patched exactly as tests/test_cake_cache.py does
-    it, so construction touches no filesystem or network.
-    """
-
-    URL = "pelican://h:443/fdp-d3d/metadata/iri_logs.db"
-
-    def _signal(self, expression=r"\ipmhd", treename="eq", db=None, **kwargs):
+    def _signal(self, expression=r"\ipmhd", treename="eq", **kwargs):
         from toksearch_d3d import CakeSignal
+        return CakeSignal(expression, treename, location="/x", **kwargs)
 
-        with mock.patch(
-            "toksearch_d3d.signal.cake.ensure_local_cake_db",
-            return_value="/cache/iri_logs.db",
-        ):
-            return CakeSignal(
-                expression, treename, cake_db_location=db or self.URL, **kwargs
-            )
+    def tearDown(self):
+        from toksearch_d3d import CakeSignal
+        CakeSignal.default_tag = "CAKE_FDP"
 
     def test_declares_its_fields(self):
         self.assertNotIn("spec_incomplete", self._signal().spec())
@@ -117,30 +107,25 @@ class TestCakeSignalSpec(unittest.TestCase):
         self.assertEqual(fields["expression"], r"\ipmhd")
         self.assertEqual(fields["treename"], "efit")
 
-    def test_records_the_requested_db_not_the_resolved_cache_path(self):
-        # The resolved path is a per-machine cache location, so recording it
-        # would make identical pipelines look different on different hosts.
-        fields = self._signal().spec()["fields"]
-        self.assertEqual(fields["cake_db_location"], self.URL)
-        self.assertNotIn("/cache/", canonical_json(fields))
+    def test_records_tag_and_run(self):
+        fields = self._signal(tag="T", run={204352: 2043520004}).spec()["fields"]
+        self.assertEqual(fields["tag"], "T")
+        self.assertEqual(fields["run"], {"204352": 2043520004})
 
-    def test_different_trees_differ(self):
-        self.assertNotEqual(
-            self._signal(treename="eq").spec(),
-            self._signal(treename="prof").spec(),
-        )
+    def test_the_default_tag_is_recorded_not_left_implicit(self):
+        self.assertEqual(self._signal().spec()["fields"]["tag"], "CAKE_FDP")
 
-    def test_different_dbs_differ(self):
-        self.assertNotEqual(
-            self._signal(db="/a/iri_logs.db").spec(),
-            self._signal(db="/b/iri_logs.db").spec(),
-        )
+    def test_different_trees_tags_and_runs_differ(self):
+        base = self._signal().spec()
+        self.assertNotEqual(base, self._signal(treename="prof").spec())
+        self.assertNotEqual(base, self._signal(tag="T").spec())
+        self.assertNotEqual(base, self._signal(run={1: 10001}).spec())
 
     def test_identical_signals_have_equal_specs(self):
         self.assertEqual(self._signal().spec(), self._signal().spec())
 
     def test_spec_is_canonically_serializable(self):
-        canonical_json(self._signal().spec())
+        canonical_json(self._signal(run={1: 10001}).spec())
 
 
 class TestImasSignalSpec(unittest.TestCase):
