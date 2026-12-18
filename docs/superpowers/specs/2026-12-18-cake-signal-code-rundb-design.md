@@ -90,7 +90,7 @@ def load(conn) -> CakeRuns          # three queries, below
 class CakeRuns:
     snapshot: str | None            # conn.snapshot, or None when live
     def for_shot(self, shot) -> list[CakeRun]      # every run, IRI_ID order
-    def latest(self, shot, tag) -> CakeRun         # D3 + D4, or raises NoCakeRun
+    def latest(self, shot, tag, tree) -> CakeRun   # D3 + D4, or raises NoCakeRun
     def get(self, iri_id) -> CakeRun               # raises NoCakeRun if unknown
 ```
 
@@ -105,15 +105,16 @@ the live server:
 
 Exclusion reasons, one string each, so `runs()` can show them: `"ignored"`,
 `"upload ignored: efit"`, `"deleted: omfit_profs"`, `"shared upload id: efit"`,
-`"no efit upload"`. A run is eligible for a tree when no reason mentions that
+`"no upload: efit"`. A run is eligible for a tree when no reason mentions that
 tree or the run as a whole. **Eligibility is per tree**: a run whose
 OMFIT_PROFS upload is deleted can still be the latest for `eq`. This matches how
 CakeSignal reads: one tree per signal.
 
 `TAG` is compared after `rstrip()`; the empty tag never matches a request.
 
-Caching: a module-level dict keyed by `conn.snapshot` (live: by a sentinel, and
-re-read once per process). `connect_code_rundb()` honours
+Caching: a module-level dict keyed by the process's `FDP_SQL_SNAPSHOT_CODE_RUNDB`
+value (empty when unpinned), so a process connects once per pin. CakeSignal reads
+snapshots only; `live=True` is not exposed. `connect_code_rundb()` honours
 `FDP_SQL_SNAPSHOT_CODE_RUNDB` and the pin toksearch settles before workers start,
 so every worker in a pipeline loads the same snapshot and agrees on "latest".
 
@@ -153,8 +154,9 @@ class CakeSignal(MdsSignal):
     excluded, giving the reasons. This is the escape hatch: if a scientist knows
     an ignored or colliding run is the right one, they can read it.
 - `CakeSignal.runs(shot, tag=None)` returns one row per run: `iri_id, tag,
-  run_date, efit, omfit_profs, excluded, latest` (`latest` is True on the run
-  `run=None` would pick for that row's tag). It is how a user finds the `IRI_ID`
+  run_date, efit, omfit_profs, excluded, latest_efit, latest_omfit_profs` (each
+  `latest_*` is True on the run `run=None` would pick for that row's tag and
+  tree; two columns because eligibility is per tree). It is how a user finds the `IRI_ID`
   to put in `run=`.
 - `_spec_fields()` adds `tag` and `run` (the mapping, or None). With the
   `code_rundb` snapshot and the store catalog both pinned (both are settled by a
