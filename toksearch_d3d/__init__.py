@@ -346,7 +346,8 @@ del _fdp_build_device_config, _fdp_resolve_device_handle, _fdp_apply_environment
 
 from .signal.ptdata import PtDataSignal
 from .signal.ptdata import RDataSignal
-from .signal.cake import CakeSignal
+from .signal.cake import CakeSignal, CakeRunNotInVersion, CakeRunWarning
+from .signal._cake_runs import NoCakeRun
 
 try:
     from .signal.imas import ImasSignal, D3dImasSignal, list_imas_fields
