@@ -1,7 +1,7 @@
 # Copyright 2024 General Atomics
 # Licensed under the Apache License, Version 2.0.
 
-"""Tests for toksearch_d3d.sql.connect_d3drdb."""
+"""Tests for toksearch_d3d.sql: connect_d3drdb and connect_code_rundb."""
 
 import os
 import unittest
@@ -89,6 +89,61 @@ class TestCodeRundbLocators(unittest.TestCase):
     def test_the_pin_variable(self):
         from toksearch.sql.snapshot import env_var
         self.assertEqual(env_var("code_rundb"), "FDP_SQL_SNAPSHOT_CODE_RUNDB")
+
+
+class TestConnectCodeRundb(unittest.TestCase):
+    def test_default_is_a_snapshot(self):
+        from toksearch_d3d.sql import connect_code_rundb
+        with mock.patch("toksearch.sql.snapshot.connect_tokamak",
+                        return_value=mock.sentinel.snap) as fn:
+            result = connect_code_rundb()
+        fn.assert_called_once_with("d3d", "code_rundb", snapshot=None)
+        self.assertIs(result, mock.sentinel.snap)
+
+    def test_explicit_snapshot_is_forwarded(self):
+        from toksearch_d3d.sql import connect_code_rundb
+        with mock.patch("toksearch.sql.snapshot.connect_tokamak") as fn:
+            connect_code_rundb(snapshot="code_rundb_20261201T010000Z")
+        fn.assert_called_once_with("d3d", "code_rundb", snapshot="code_rundb_20261201T010000Z")
+
+    def test_live_dials_the_code_rundb_locator(self):
+        from toksearch_d3d.sql import connect_code_rundb
+        with mock.patch("toksearch.sql.mssql.connect_tokamak_sql",
+                        return_value=mock.sentinel.conn) as fn:
+            result = connect_code_rundb(live=True, port=9999)
+        fn.assert_called_once_with("d3d", "code_rundb", port=9999)
+        self.assertIs(result, mock.sentinel.conn)
+
+    def test_overrides_without_live_are_refused(self):
+        from toksearch_d3d.sql import connect_code_rundb
+        with self.assertRaises(TypeError) as cm:
+            connect_code_rundb(port=9999)
+        self.assertIn("live=True", str(cm.exception))
+
+    def test_live_and_snapshot_together_are_refused(self):
+        from toksearch_d3d.sql import connect_code_rundb
+        with self.assertRaises(ValueError):
+            connect_code_rundb(live=True, snapshot="code_rundb_x")
+
+    def test_snapshot_errors_are_not_caught(self):
+        from toksearch.sql.snapshot import SnapshotError
+        from toksearch_d3d.sql import connect_code_rundb
+        with mock.patch("toksearch.sql.snapshot.connect_tokamak",
+                        side_effect=SnapshotError("no snapshot x")):
+            with self.assertRaises(SnapshotError):
+                connect_code_rundb()
+
+    @unittest.skipUnless(
+        Path("~/.D3DRDB.sybase_login").expanduser().exists()
+        or Path("~/D3DRDB.sybase_login").expanduser().exists(),
+        "needs ~/.D3DRDB.sybase_login (or ~/D3DRDB.sybase_login)",
+    )
+    def test_integration_live_reaches_code_rundb(self):
+        from toksearch_d3d.sql import connect_code_rundb
+        with connect_code_rundb(live=True) as conn:
+            cur = conn.cursor()
+            cur.execute("SELECT DB_NAME()")
+            self.assertEqual(cur.fetchone()[0], "code_rundb")
 
 
 if __name__ == "__main__":
