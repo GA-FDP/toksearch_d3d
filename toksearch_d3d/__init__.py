@@ -53,7 +53,7 @@ Imports
     from toksearch import Pipeline
     from toksearch_d3d import PtDataSignal     # DIII-D PTDATA diagnostics
     from toksearch_d3d import ImasSignal       # IMAS IDS paths (requires imas_composer)
-    from toksearch_d3d import CakeSignal       # Equilibrium/profile via MDSplus+SQLite
+    from toksearch_d3d import CakeSignal       # CAKE equilibria/profiles (run from code_rundb)
     from toksearch_d3d.sql import connect_d3drdb   # Shot metadata DB (d3drdb)
 
 Import ``PtDataSignal`` and ``ImasSignal`` from ``toksearch_d3d``, **not**
