@@ -1,7 +1,7 @@
 # CakeSignal on code_rundb: design
 
 **Date:** 2026-12-18
-**Status:** Draft, for review
+**Status:** Approved 2026-12-18
 **Builds on:** d3d-origin-admin `docs/specs/2026-11-30-code-rundb-snapshot.md` (C1).
 Its three parts have shipped or are waiting on one bless: the nightly `code_rundb`
 snapshot (C1a, live since 2026-12-18), toksearch 2.26.0 (C1b, staged), and
@@ -242,13 +242,10 @@ Live (gated like the existing live tests, under `fdp run`):
 4. Re-enable the CakeSignal tests in `testit.py` and update the
    `toksearch-signal-routing` and `d3d-efit` skills to point at `CakeSignal(tag=...)`.
 
-## 10. Open questions
+## 10. Decided at review (2026-12-18)
 
-- **Default tag.** `CAKE_FDP` (user decision) ends at shot 207,602;
+- **Default tag stays `CAKE_FDP`**, although it ends at shot 207,602 and
   `CAKE_FDP_ida_lite` is current production. Recent shots read with the default
-  will raise `NoCakeRun` listing `CAKE_FDP_ida_lite`. Keep, or revisit after use?
-- **Profiles with deleted EFIT.** D4 makes eligibility per tree, so `eq` and `prof`
-  signals in one pipeline can read different runs of the same shot when one tree
-  is excluded. The alternative is "a run is eligible only if both trees are".
-  Per tree reads more data; both-trees keeps eq and profiles consistent. This
-  spec picks per tree.
+  raise `NoCakeRun`, whose message lists the tags the shot has.
+- **Eligibility is per tree** (D4). `eq` and `prof` signals in one pipeline can
+  read different runs of a shot when one tree of the newest run is excluded.
