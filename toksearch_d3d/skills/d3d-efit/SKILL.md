@@ -33,6 +33,30 @@ person's rerun on every shot.
 `efit01`'s 100-6380 ms. Expect fewer slices, not a beam-window mask you must
 apply yourself.
 
+### CAKE (kinetic EFIT and profiles)
+
+CAKE runs are not efitNN trees. Read them with `CakeSignal`, which picks the
+run for you from the published code_rundb snapshot:
+
+```python
+from toksearch_d3d import CakeSignal
+eq = CakeSignal(r"\efit::top.results.aeqdsk:ipmhd", "eq", tag="CAKE_FDP_ida_lite")
+ne = CakeSignal(expr, "prof", tag="CAKE_FDP_ida_lite")  # expr: an omfit_profs node
+```
+
+- `tag=` selects the CAKE production. The default, `CAKE_FDP`, ends at shot
+  207602. `CAKE_FDP_ida_lite` is the production still running (shots 131498
+  to 204842 so far). A shot without the tag raises `NoCakeRun` listing the
+  tags it has. `CakeSignal.set_default_tag(tag)` changes the default for
+  signals made afterwards.
+- A shot can have several runs of one tag. CakeSignal reads the newest
+  (highest IRI_ID) whose tree is not ignored, deleted, or shared with another
+  run's upload. `CakeSignal.runs(shot)` lists them; `run={shot: IRI_ID}` reads
+  a specific one (with a `CakeRunWarning` if the rule would have skipped it).
+- `CakeRunNotInVersion` means the run's tree is not in the store version
+  being read (the run is newer than that version, or `location=` is wrong):
+  read a newer version, or name an older run.
+
 ## 2. Tree layout
 
 ```
