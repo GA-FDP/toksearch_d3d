@@ -1,3 +1,4 @@
+import pickle
 import unittest
 import warnings
 from unittest import mock
@@ -83,6 +84,21 @@ class TestChoosingTheRun(CakeTest):
             self.sig(run={204352: 2043520004}).gather(204352)
         self.assertEqual(self.gathered[-1]["tree_shot"], 20435205)
 
+    def test_a_named_run_without_the_tree_raises(self):
+        runs, uploads = fx.shot_204352()
+        uploads = [u for u in uploads
+                   if not (u[0] == 2043520004 and u[1] == "OMFIT_PROFS")]
+        self.catalogue = _cake_runs.load(fx.build(runs, uploads))
+        _cake_runs.runs.return_value = self.catalogue
+        with self.assertRaises(NoCakeRun):
+            self.sig("prof", run={204352: 2043520004}).gather(204352)
+
+    def test_a_named_eligible_run_does_not_warn(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", CakeRunWarning)
+            self.sig(run={204352: 2043520004}).gather(204352)
+        self.assertEqual(self.gathered[-1]["tree_shot"], 20435205)
+
     def test_no_run_raises_no_cake_run(self):
         with self.assertRaises(NoCakeRun):
             self.sig(tag="NOPE").gather(204352)
@@ -107,6 +123,8 @@ class TestMissingTree(CakeTest):
         self.assertIn("2043520006", msg)
         self.assertIn("version=2", msg)
         self.assertIn("CakeSignal.runs(204352)", msg)
+        self.assertIn("tree path is wrong", msg)
+        self.assertIsInstance(cm.exception.__cause__, TreeFOPENR)
 
     def test_other_errors_pass_through(self):
         MdsSignal.gather.side_effect = KeyError("x")
@@ -123,6 +141,13 @@ class TestConstruction(CakeTest):
         with self.assertRaises(TypeError) as cm:
             self.sig(cake_db_location="/x.db")
         self.assertIn("tag=", str(cm.exception))
+
+    def test_tag_and_run_survive_pickle(self):
+        s = self.sig(tag="CAKE_FDP_ida_lite", run={204352: 2043520004})
+        restored = pickle.loads(pickle.dumps(s))
+        self.assertEqual(restored.spec(), s.spec())
+        self.assertEqual((restored.tag, restored.run),
+                         ("CAKE_FDP_ida_lite", {204352: 2043520004}))
 
     def test_run_must_be_a_mapping(self):
         with self.assertRaises(TypeError):

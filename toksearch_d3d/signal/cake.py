@@ -172,7 +172,8 @@ class CakeSignal(MdsSignal):
                 "{}_{} (CAKE run {}, tag {!r}) is not in the store version "
                 "read for shot {} (version={!r}, snapshot={!r}). It was "
                 "uploaded after that version was minted, or has not reached "
-                "the origin yet. Read a newer version, or pick an older run "
+                "the origin yet (or the tree path is wrong: check location=). "
+                "Read a newer version, or pick an older run "
                 "with run={{{}: <IRI_ID>}}; CakeSignal.runs({}) lists them."
                 .format(self.treename, upload, run.iri_id, run.tag, shot,
                         version, snapshot, shot, shot)) from exc
