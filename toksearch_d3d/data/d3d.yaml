@@ -84,4 +84,3 @@ locators:
 extra_env:
   D3DATA: "yes"
   SYS_D3_DELIM: ";"
-  CAKE_DB_PATH: "pelican://osg-htc.org:443/fdp-d3d/metadata/iri_logs.db"
