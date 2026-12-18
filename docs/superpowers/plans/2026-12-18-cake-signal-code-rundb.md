@@ -20,7 +20,7 @@
 ## File map
 
 **toksearch** (`/fusion/projects/dt/sammuli/fdp_dev/repos/toksearch`)
-- Modify `toksearch/signal/mds.py`: `_resolve_store_path(..., tree_number=None)`, `MdsLocalSignal.gather/_store_path/cleanup_shot`, `MdsRemoteSignal.gather/_do_gather/_store_path`, `MdsSignal.gather`.
+- Modify `toksearch/signal/mds.py`: `_resolve_store_path(..., tree_number=None)`, `MdsLocalSignal.gather/_store_path`, `MdsTreeRegistry.open_tree(owner_shot=)/close_tree`, `MdsRemoteSignal.gather/_do_gather/_store_path`, `MdsSignal.gather`.
 - Modify `tests/test_mds_versioning.py`: four new test classes.
 
 **toksearch_d3d** (`/fusion/projects/dt/sammuli/fdp_dev/repos/toksearch_d3d/.worktrees/cake-signal`)
@@ -145,14 +145,19 @@ class TestLocalTreeShot(LocalPinTest):
         self.gather(version=2)
         self.assertEqual(self.seen[-1]["shot"], 165920)
 
-    def test_cleanup_closes_the_number_that_was_opened(self):
-        sig = self.signal()
-        sig._shot_state[165920] = 16592007
-        with mock.patch.object(MdsTreeRegistry, "close_tree") as close:
-            sig.cleanup_shot(165920)
-        close.assert_called_once_with("bci", 16592007)
-        self.assertNotIn(165920, sig._shot_state)
+    def test_cleanup_closes_every_number_opened_for_the_shot(self):
+        # Three signals on one treename: two CAKE uploads and the plain shot.
+        sigs = [(self.signal(), 16592007), (self.signal(), 16592009),
+                (self.signal(), None)]
+        trees = self._gather_with_fake_trees(sigs)
+        MdsTreeRegistry().close_tree("bci", 165920)
+        for tree in trees.values():
+            tree.close.assert_called_once()
+        self.assertNotIn(("bci", 165920), MdsTreeRegistry()._owned)
 ```
+
+(`_gather_with_fake_trees` gathers each signal with a fake tree per number and
+returns `{number: tree}`.)
 
 - [ ] **Step 2: Run them.** `-k LocalTreeShot`. Expected: 2 FAIL, 1 pass (the unchanged-behaviour test).
 
@@ -181,9 +186,8 @@ Replace the start of the body, down to and including the `open_tree` call, with:
                     if store_path else self.treepath)
 
         tree = MdsTreeRegistry().open_tree(
-            self.treename, number, treepath=treepath, version=resolved)
-        # cleanup_shot gets the shot; the registry holds the tree by number.
-        self._shot_state[shot] = number
+            self.treename, number, treepath=treepath, version=resolved,
+            owner_shot=shot)
 ```
 
 `_store_path`:
@@ -198,14 +202,21 @@ Replace the start of the body, down to and including the `open_tree` call, with:
             "this environment", tree_number=tree_number)
 ```
 
-`cleanup_shot`:
+`MdsTreeRegistry` keeps the bookkeeping, not the signal. `open_tree` gains
+`owner_shot=None`; when it differs from the number opened, the number is
+recorded in `self._owned[(treename, owner_shot)]` (reset on construction,
+`close_all_trees` and pickling). `close_tree(treename, shot)` with no version
+closes `shot` and every number recorded for it, then drops the record.
+`MdsLocalSignal.cleanup_shot` is unchanged: `close_tree(self.treename, shot)`.
 
-```python
-    def cleanup_shot(self, shot: int):
-        """Close the tree for this shot, at the number it was opened as"""
-        MdsTreeRegistry().close_tree(self.treename,
-                                     self._shot_state.pop(shot, shot))
-```
+Why in the registry: `SignalRegistry.cleanup_shot` calls `cleanup_shot` once
+per treename (`cleanup_shot_key`), on one of the signals. Per-signal state
+(an earlier draft kept `_shot_state[shot] = number` on the signal) leaked a
+tree whenever two signals on one treename opened different numbers for a shot.
+
+Until Task B4 floors toksearch at 2.27.0, toksearch_d3d's B2 unit tests
+autospec `MdsSignal.gather` against a stub, `_gather_2_27`, with the
+`tree_shot=` signature, so they run against an installed toksearch without it.
 
 - [ ] **Step 4: Run.** `-k LocalTreeShot`: 3 pass. Gate files: all pass.
 

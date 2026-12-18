@@ -187,6 +187,12 @@ In `toksearch/signal/mds.py`:
   The registry's version-change handling (`MdsConnectionRegistry.open_tree`)
   already keys on (tree, number, version), so two runs of one shot are two
   entries and cannot serve each other's data.
+- Cleanup follows the number. `MdsTreeRegistry.open_tree(..., owner_shot=shot)`
+  records each number opened for a shot in `_owned[(treename, owner_shot)]`,
+  and `close_tree(treename, shot)` closes the shot and every recorded number.
+  The record lives in the registry, not the signal, because
+  `SignalRegistry.cleanup_shot` calls `cleanup_shot` once per treename: state
+  on one signal would leak the trees another signal on that treename opened.
 - The unpinned, unminted fallback to `archives/` is unchanged: the archives path
   is built from the tree number, which is what `usershots/efit` is organised by.
 
