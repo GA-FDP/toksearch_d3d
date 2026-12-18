@@ -243,7 +243,8 @@ from .interfaces import req_interface as _req_interface
 
 from .signal.ptdata import PtDataSignal
 from .signal.ptdata import RDataSignal
-from .signal.cake import CakeSignal
+from .signal.cake import CakeSignal, CakeRunNotInVersion, CakeRunWarning
+from .signal._cake_runs import NoCakeRun
 
 _MOVED_TO_TOKSEARCH_IMAS = frozenset({"ImasSignal", "D3dImasSignal", "list_imas_fields"})
 
