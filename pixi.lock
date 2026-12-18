@@ -465,7 +465,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/tinycss2-1.4.0-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/tk-8.6.13-noxft_h1df4ec4_4.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/tokenizers-0.23.3-py313h66371a1_3.conda
-      - conda: https://conda.anaconda.org/ga-fdp/label/staging/linux-64/toksearch-2.26.0-py313h7eb5d7c_0.conda
+      - conda: https://conda.anaconda.org/ga-fdp/label/staging/linux-64/toksearch-2.27.0-py313h7eb5d7c_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tomli-2.5.0-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tomlkit-0.14.0-pyha770c72_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/tornado-6.6.1-py313hd42f317_1.conda
@@ -7960,9 +7960,9 @@ packages:
   - pkg:pypi/tokenizers?source=hash-mapping
   size: 2541157
   timestamp: 1794778060085
-- conda: https://conda.anaconda.org/ga-fdp/label/staging/linux-64/toksearch-2.26.0-py313h7eb5d7c_0.conda
-  sha256: 17fcdc2e603ae83b3d744ab9a6fe9ecfb3996e60030f4a9ca015651c736b0a24
-  md5: 43c03e90447a9a38676e92eb59c79acd
+- conda: https://conda.anaconda.org/ga-fdp/label/staging/linux-64/toksearch-2.27.0-py313h7eb5d7c_0.conda
+  sha256: 17bf79f6e11f56a120ecc90603ba891a85e00ce14c8729c188315fb689db0879
+  md5: 0a00869ab7e4d337bbaeaaf13651ef1b
   depends:
   - python 3.13.*
   - mdsplus >=7.160.3,<8
@@ -7992,16 +7992,16 @@ packages:
   - python-kaleido
   - libgcc >=16
   - __glibc >=2.28,<3.0.a0
-  - numpy >=1.25,<3
   - python_abi 3.13.* *_cp313
+  - numpy >=1.25,<3
   constrains:
   - ptdata >=2.9.0
   license: Apache-2.0
-  size: 5545388
-  timestamp: 1797545403942
+  size: 5548473
+  timestamp: 1797634350148
 - pypi: ./
   name: toksearch-d3d
-  version: 0.20.0+11.gbd025c1.dirty
+  version: 0.20.0+26.g8b1088b.dirty
   sha256: a7bcdd9617cd7d89fb6e6797f7d7fc888e936c9578bcb69e5e6c10e60687d601
   requires_python: '>=3.11'
 - conda: https://conda.anaconda.org/conda-forge/noarch/tomli-2.4.1-pyhcf101f3_0.conda
