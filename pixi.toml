@@ -26,7 +26,7 @@ python = ">=3.11"
 # the lowest, so the dev env ran toksearch 2.12.0 -- which still forwarded
 # `record=` to gather, a signature removed in 2.14.0. Tests then failed here
 # for a reason that had nothing to do with the code under test.
-toksearch = ">=2.26.0"
+toksearch = ">=2.27.0"
 ptdata = ">=2.13.0,<3"
 matplotlib = "*"
 # Phase 1 catalog migration. `fdp` is needed for the recipe test step

@@ -69,7 +69,9 @@ requirements:
     # 2.26.0: settle failures per locator and three-part names
     # (code_rundb.dbo.X). With an older toksearch the code_rundb locator,
     # when unreachable, leaves d3drdb unsettled in every pipeline.
-    - toksearch >=2.26.0
+    # 2.27.0: MdsSignal.gather(tree_shot=), which CakeSignal calls to open
+    # a CAKE tree at its upload id.
+    - toksearch >=2.27.0
     - python-duckdb >=1.5,<2
     # conda-forge's osx-arm64 extension cannot be installed (re-signing its
     # prefix-rewritten binary fails), so macOS loads DuckDB's own signed
@@ -81,8 +83,8 @@ requirements:
     - if: noarch_platform == "osx"
       then:
         - __osx
-        # 2.26.0: per-locator settle failures, three-part names (see above).
-        - toksearch >=2.26.0
+        # 2.27.0: gather(tree_shot=) for CakeSignal (see above).
+        - toksearch >=2.27.0
     - sqlglot >=30
     # d3d.yaml declares a sql_snapshot locator. An older fdp-schema rejects
     # the WHOLE file (the locator union is discriminated on kind), not just
