@@ -201,7 +201,7 @@ today's behaviour for both transports.
 - `cake_db_location` argument and `CAKE_DB_PATH` (`d3d.yaml` `extra_env`).
   Passing `cake_db_location=` raises `TypeError` with a one-line pointer to `tag=`
   and `run=`.
-- The `filelock` run dependency, if nothing else uses it (check before removing).
+- The `filelock` run dependency (recipe and `pixi.toml`): `_cake_cache.py` is its only user.
 - The `iri_logs.db` file on the origin stays until this release is blessed, then
   is removed by hand. The d3d-origin-admin state doc records it.
 
