@@ -12,7 +12,7 @@ class TestD3DCatalog(unittest.TestCase):
         from toksearch_d3d.data import d3d_yaml
         t = load_tokamak(d3d_yaml)
         self.assertEqual(t.name, "d3d")
-        self.assertEqual(len(t.locators), 6)
+        self.assertEqual(len(t.locators), 8)  # d3drdb and code_rundb each have sql + sql_snapshot
         kinds = {l.kind for l in t.locators}
         self.assertEqual(kinds, {"mds_tree", "mdsip", "ptdata_indexed", "sql",
                                  "sql_snapshot", "cmf_store"})
