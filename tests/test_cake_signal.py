@@ -15,10 +15,6 @@ from toksearch_d3d.signal.cake import (
 from toksearch_d3d.signal._cake_runs import NoCakeRun
 
 
-def _gather_2_27(self, shot, version=None, snapshot=None, tree_shot=None):
-    """MdsSignal.gather's signature from toksearch 2.27.0 on."""
-
-
 class TreeFOPENR(Exception):
     """Stands in for MDSplus's exception, matched by class name."""
 
@@ -34,7 +30,7 @@ class CakeTest(unittest.TestCase):
         p.start()
         self.addCleanup(p.stop)
         self.gathered = []
-        g = mock.patch.object(MdsSignal, "gather", autospec=_gather_2_27,
+        g = mock.patch.object(MdsSignal, "gather", autospec=True,
                               side_effect=self.capture)
         g.start()
         self.addCleanup(g.stop)
