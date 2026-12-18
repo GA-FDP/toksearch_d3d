@@ -74,5 +74,22 @@ class TestConnectD3DRDB(unittest.TestCase):
             self.assertEqual(cur.fetchone()[0], 1)
 
 
+class TestCodeRundbLocators(unittest.TestCase):
+    def test_d3d_declares_both_code_rundb_locators(self):
+        from toksearch.sql.mssql import _discover_catalogs
+        locs = [l for l in _discover_catalogs()["d3d"].locators if l.name == "code_rundb"]
+        by_kind = {l.kind: l for l in locs}
+        self.assertEqual(set(by_kind), {"sql", "sql_snapshot"})
+        self.assertEqual(by_kind["sql"].database, "code_rundb")
+        self.assertEqual(by_kind["sql"].host, "d3drdb.gat.com")
+        self.assertEqual(by_kind["sql_snapshot"].base_url,
+                         "pelican://osg-htc.org:443/fdp-d3d/metadata/code_rundb")
+        self.assertEqual(by_kind["sql_snapshot"].id_pattern, "code_rundb_*")
+
+    def test_the_pin_variable(self):
+        from toksearch.sql.snapshot import env_var
+        self.assertEqual(env_var("code_rundb"), "FDP_SQL_SNAPSHOT_CODE_RUNDB")
+
+
 if __name__ == "__main__":
     unittest.main()
