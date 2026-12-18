@@ -53,6 +53,24 @@ locators:
     id_pattern: "d3drdb_*"
     auth: { kind: bearer_token, env: BEARER_TOKEN }
 
+  # code_rundb: the second database on the d3drdb server -- PLASMAS (run id
+  # to shot for the analysis codes) and CAKE's IRI_RUN_LOG/IRI_UPLOAD_LOG.
+  # Live and published-snapshot locators share a name, as d3drdb's do.
+  - kind: sql
+    name: code_rundb
+    driver: mssql
+    host: d3drdb.gat.com
+    port: 8001
+    database: code_rundb
+    tdsver: "7.0"
+    auth: { kind: password_file, path: ~/D3DRDB.sybase_login }
+
+  - kind: sql_snapshot
+    name: code_rundb
+    base_url: pelican://osg-htc.org:443/fdp-d3d/metadata/code_rundb
+    id_pattern: "code_rundb_*"
+    auth: { kind: bearer_token, env: BEARER_TOKEN }
+
   # The shared append-only CMF store and per-user share areas (spec
   # 2026-12-03-cmf-append-only-store-design). `fdp-cli login --write` gets one
   # create token per prefix; writes go to the origin directly, never through
