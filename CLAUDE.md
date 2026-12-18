@@ -34,7 +34,7 @@ cd recipe && bash run_build.sh
 Three main modules exported from `toksearch_d3d/__init__.py`:
 
 - **`toksearch_d3d.signal.ptdata`** — `PtDataSignal` and `RDataSignal` classes wrapping `ptdata.PtDataFetcher` for time-series diagnostic data. Inherits from `toksearch.Signal`.
-- **`toksearch_d3d.signal.cake`**: `CakeSignal` for CAKE equilibria (`eq`) and profiles (`prof`). Picks a run from the published `code_rundb` snapshot (`_cake_runs.py`: latest eligible IRI_ID of `tag=`, or `run={shot: IRI_ID}`), then opens `efit_<upload id>` under the real shot through `MdsSignal.gather(tree_shot=)`.
+- **`toksearch_d3d.signal.cake`**: `CakeSignal` for CAKE equilibria (`eq`) and profiles (`prof`). Picks a run from the published `code_rundb` snapshot (`_cake_runs.py`: latest eligible IRI_ID of `tag=`, or `run={shot: IRI_ID}`), then opens the `efit` or `omfit_profs` tree at the upload id, resolving the store version by the real shot, through `MdsSignal.gather(tree_shot=)`.
 - **`toksearch_d3d.data`** — Ships `d3d.yaml`, the D3D tokamak catalog,
   declared via the `fdp_schema.catalogs` entry-point group. Consumed by
   `fdp.catalog` at runtime; replaces the old `fdp.devices` entry-point
