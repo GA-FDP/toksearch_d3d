@@ -42,7 +42,7 @@ class LiveCake(unittest.TestCase):
         got = self.sig(run={204352: 2043520004}).gather(204352)
         self.assertGreater(np.size(got["data"]), 0)
 
-    def test_a_shot_below_iri_logs_floor(self):
+    def test_an_older_shot_147339(self):
         got = self.sig().gather(147339)
         self.assertGreater(np.size(got["data"]), 0)
 
