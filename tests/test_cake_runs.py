@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest import mock
 
-from tests import cake_fixture as fx
+import cake_fixture as fx
 from toksearch_d3d.signal import _cake_runs
 from toksearch_d3d.signal._cake_runs import NoCakeRun, load
 
