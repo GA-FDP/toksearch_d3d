@@ -94,9 +94,7 @@ requirements:
     # 0.6.0: d3d.yaml declares a cmf_store locator, which older fdp-schema
     # rejects (the whole catalog fails to load).
     - fdp-schema >=0.6.0
-    # __init__ imports fdp.environment to set the env and export the login
-    # token before libXrdCl loads (0.13.0); 0.14.0 is the first fdp that
-    # exports FDP_MDSIP_URL, which toksearch 2.25.0's MdsSignal reads; 0.14.2
+    # 0.14.0 is the first fdp that exports FDP_MDSIP_URL, which toksearch 2.25.0's MdsSignal reads; 0.14.2
     # puts mdsip-fdp's PTDATA2 first on MDS_PATH and exports PTD3D_LIBRARY,
     # without which TDI PTDATA2 (e.g. the ece tree) fails on stock mdsplus.
     - fdp >=0.14.2

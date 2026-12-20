@@ -29,7 +29,7 @@ Two ways to configure the FDP environment:
 **1. Python-side setup** (preferred for scripts and notebooks)::
 
     from toksearch_d3d import setup_environment
-    setup_environment()           # then import signal classes and run pipelines
+    setup_environment()           # before the first fetch
 
     # Override individual variables as needed:
     setup_environment(PTDATA_LOC="2", BEARER_TOKEN="...")
