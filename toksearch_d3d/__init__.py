@@ -38,8 +38,10 @@ Two ways to configure the FDP environment:
 
     pixi run fdp run python <script.py>
 
-``setup_environment`` and ``fdp run`` apply the same defaults: XRootD plugin
-paths, MDSplus tree paths, PTData configuration. The bearer token is
+``setup_environment`` and ``fdp run`` apply the same defaults: MDSplus tree
+paths, PTData configuration. ``import toksearch_d3d`` alone sets nothing.
+``setup_environment`` may be called after the imports: the native libraries
+read these settings per open. The bearer token is
 resolved from the ``bearer_token`` argument, then ``$BEARER_TOKEN``, then
 ``~/.fdp/token``.
 
@@ -196,46 +198,6 @@ DIII-D Gotchas
   ``toksearch_imas.ImasSignal`` for newer shots
 - ``pathlib.Path()`` mangles ``pelican://`` URLs — use f-strings
 """
-
-# The signal imports below pull in libd3 (PTData) and libXrdCl
-# transitively. Both libraries read env vars in their static
-# initializers — libXrdCl needs XRD_PLUGINCONFDIR to register the
-# Pelican plugin, and libd3 needs PTDATA_LOC=1 plus PTDATA_JSON_INDEX_DIR
-# to route through Pelican instead of falling back to the legacy
-# PTATHENA RPC. Populate the full FDP env (generic + d3d-specific) NOW,
-# before those imports, so a bare ``import toksearch_d3d`` works without
-# ``fdp run``.
-#
-# XRD_PLUGINCONFDIR is set FIRST with stdlib only, because just
-# *importing* anything from fdp triggers fdp/__init__.py →
-# fdp.filesystem → XRootD.client, which loads libXrdCl and reads
-# XRD_PLUGINCONFDIR in its static initializer. We have to beat that
-# load — even a "from fdp.environment import ..." is too late.
-import os as _os
-import sys as _sys
-_conda_prefix = (_os.environ.get("CONDA_PREFIX")
-                 or _os.path.dirname(_os.path.dirname(_sys.executable)))
-_os.environ.setdefault(
-    "XRD_PLUGINCONFDIR",
-    _os.path.join(_conda_prefix, "etc", "xrootd", "client.plugins.d"),
-)
-from fdp.environment import build_device_config as _fdp_build_device_config
-from fdp.environment import _resolve_device_handle as _fdp_resolve_device_handle
-from fdp.environment import apply_environment as _fdp_apply_environment
-from fdp.environment import resolve_bearer_token as _fdp_resolve_bearer_token
-from fdp.auth import bearer_env as _fdp_bearer_env
-_fdp_handle = _fdp_resolve_device_handle("d3d")
-_fdp_cfg = _fdp_build_device_config(_fdp_handle)
-_fdp_apply_environment(_fdp_cfg, _os.environ)
-# The Pelican plugin copies BEARER_TOKEN once, when libXrdCl loads below;
-# a token set after this point (e.g. by setup_environment()) is ignored.
-_fdp_token_env = _fdp_bearer_env(_fdp_handle)
-_fdp_token = _fdp_resolve_bearer_token(_fdp_handle)
-if _fdp_token_env and _fdp_token:
-    _os.environ[_fdp_token_env] = _fdp_token
-del _os, _sys, _conda_prefix
-del _fdp_build_device_config, _fdp_resolve_device_handle, _fdp_apply_environment, _fdp_cfg
-del _fdp_resolve_bearer_token, _fdp_bearer_env, _fdp_handle, _fdp_token_env, _fdp_token
 
 # Patches the DIII-D servers and PTDATA support into
 # toksearch.interfaces.req_interface.
