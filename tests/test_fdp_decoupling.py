@@ -17,9 +17,9 @@ Verifies:
   - The d3d tokamak is discoverable via the fdp_schema.catalogs entry point.
   - toksearch_d3d.setup_environment() back-compat wrapper delegates to
     fdp.setup_environment(device="d3d").
-  - ``import toksearch_d3d`` populates XRD_PLUGINCONFDIR before the signal
-    classes pull in libXrdCl, so Pelican fetches work from a fresh Python
-    process that doesn't go through ``fdp run``.
+  - ``import toksearch_d3d`` leaves the environment alone, and
+    setup_environment() called after the imports still enables Pelican
+    reads from a fresh process that doesn't go through ``fdp run``.
 """
 
 import os
@@ -74,17 +74,10 @@ class TestSetupEnvironmentWrapper(unittest.TestCase):
 
 
 class TestSetupEnvironmentIntegration(unittest.TestCase):
-    """End-to-end: ``import toksearch_d3d`` must enable Pelican access from a
-    fresh Python process that inherits no FDP env vars.
-
-    Regression for an XRootD load-order bug: libXrdCl's static initializer
-    reads XRD_PLUGINCONFDIR at library-load time, and libXrdCl is pulled in as
-    a transitive dep of MDSplus (libTreeShr -> libfdpio2 -> libXrdCl). If the
-    var isn't set before the signal imports in ``toksearch_d3d/__init__.py``
-    run, the Pelican plugin is never registered and ``pelican://`` fetches
-    fail with "Error opening network link connection". ``fdp run`` masks this
-    by exporting XRD_PLUGINCONFDIR before Python starts -- this test does not.
-    """
+    """End-to-end: setup_environment(), called after the signal classes (and
+    with them ptdata and MDSplus) are imported, enables Pelican access from a
+    fresh Python process that inherits no FDP env vars. The native libraries
+    read their settings per open, not when they load."""
 
     def test_pelican_fetch_from_fresh_python_subprocess(self):
         bearer = os.environ.get("BEARER_TOKEN")
@@ -145,27 +138,33 @@ def _fresh_env(home):
     return env
 
 
-class TestImportResolvesBearerToken(unittest.TestCase):
-    """The Pelican plugin copies BEARER_TOKEN once, when the signal imports
-    load libXrdCl, so ``import toksearch_d3d`` has to export the token from
-    the `fdp login` cache before them (GA-FDP/fdp#15)."""
+class TestImportLeavesEnvironmentAlone(unittest.TestCase):
+    """Importing toksearch_d3d must not set any device's environment: fdp
+    imports it to list devices, and a d3d value set then would beat the
+    device the user selected (GA-FDP/toksearch_d3d#48)."""
 
-    def test_import_exports_cached_token(self):
+    def test_import_sets_no_fdp_variables(self):
         import tempfile
         from pathlib import Path
-        token = _jwt()
         with tempfile.TemporaryDirectory() as td:
             cache = Path(td) / ".fdp" / "cache"
             cache.mkdir(parents=True)
-            (cache / "d3d.token").write_text(token)
-            out = subprocess.run(
-                [sys.executable, "-c",
-                 "import os, toksearch_d3d; print(os.environ.get('BEARER_TOKEN'))"],
-                env=_fresh_env(td), capture_output=True, text=True, timeout=120)
+            (cache / "d3d.token").write_text(_jwt())
+            script = ("import os, json; before = dict(os.environ); "
+                      "import toksearch_d3d; "
+                      "print(json.dumps(sorted(k for k in os.environ "
+                      "if before.get(k) != os.environ[k])))")
+            out = subprocess.run([sys.executable, "-c", script],
+                                 env=_fresh_env(td), capture_output=True,
+                                 text=True, timeout=120)
         self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertEqual(out.stdout.strip().splitlines()[-1], token)
+        import json
+        changed = json.loads(out.stdout.strip().splitlines()[-1])
+        for key in ("default_tree_path", "BEARER_TOKEN", "PTDATA_LOC",
+                    "PTDATA_JSON_INDEX_DIR", "FDP_STORE_ROOT", "FDP_MDSIP_URL"):
+            self.assertNotIn(key, changed)
 
-    def test_mds_fetch_with_token_only_in_login_cache(self):
+    def test_mds_fetch_with_setup_after_import(self):
         from pathlib import Path
         cached = Path.home() / ".fdp" / "cache" / "d3d.token"
         if not cached.exists() or not os.environ.get("CONDA_PREFIX"):
@@ -174,9 +173,10 @@ class TestImportResolvesBearerToken(unittest.TestCase):
         if not _is_unexpired(cached.read_text().strip()):
             self.skipTest("cached d3d token is expired")
         script = textwrap.dedent(r"""
-            import toksearch_d3d
+            import MDSplus, toksearch_d3d
             from toksearch import MdsSignal
-            res = MdsSignal(r'\ipmhd', 'efit01').fetch(198873)
+            toksearch_d3d.setup_environment()
+            res = MdsSignal(r'\ipmhd', 'efit01', location='pelican').fetch(198873)
             assert len(res["data"]) > 1, "empty data"
             print("OK")
         """)
