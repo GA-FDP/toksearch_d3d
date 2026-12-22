@@ -114,6 +114,8 @@ class PtDataSignal(Signal):
             result.
     """
 
+    device = "d3d"
+
     def __init__(
         self, pointname, remote=True, ical=1, keep_header=False, fetch_times=True, fetch_units=True
     ):

@@ -40,6 +40,8 @@ class PcsSetupSignal(Signal):
     however many paths are asked for. Run under ``fdp run``.
     """
 
+    device = "d3d"
+
     def __init__(self, paths: Optional[Iterable[str]] = None,
                  scope: Optional[str] = None):
         super().__init__()

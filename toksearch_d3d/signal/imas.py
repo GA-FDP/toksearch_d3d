@@ -253,6 +253,8 @@ class ImasSignal(Signal):
         ```
     """
 
+    device = "d3d"
+
     def __init__(
         self,
         ids_path,
