@@ -127,7 +127,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/fastapi-core-0.141.1-pyhcf101f3_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/fastar-0.12.0-py313h81a4f30_3.conda
       - conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-0.17.1-pyh4616a5c_0.conda
-      - conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-schema-0.7.0-pyh4616a5c_0.conda
+      - conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-schema-0.8.0-pyh4616a5c_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/ffmpeg-9.1.0-gpl_hac98dcb_900.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/ffmpy-1.0.0-pyh017c687_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/filelock-4.3.3-pyh5ded981_0.conda
@@ -520,7 +520,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/tinyxml2-11.0.0-hee9eb32_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/tk-8.6.13-noxft_h1df4ec4_4.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/tokenizers-0.23.3-py313h66371a1_3.conda
-      - conda: https://conda.anaconda.org/ga-fdp/linux-64/toksearch-2.27.0-py313h7eb5d7c_0.conda
+      - conda: https://conda.anaconda.org/ga-fdp/label/staging/linux-64/toksearch-2.29.0-py313h7eb5d7c_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tomli-2.5.0-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tomlkit-0.14.0-pyha770c72_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/tornado-6.6.2-py313hd42f317_0.conda
@@ -2418,17 +2418,17 @@ packages:
   license: Apache-2.0
   size: 282639
   timestamp: 1797189470064
-- conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-schema-0.7.0-pyh4616a5c_0.conda
-  sha256: 2504341862f5f425e0101b55418896d8000a60449e06d29364f59765a7a0e833
-  md5: 97dbaf064a7a138e8c9239c7b3a4612c
+- conda: https://conda.anaconda.org/ga-fdp/noarch/fdp-schema-0.8.0-pyh4616a5c_0.conda
+  sha256: 41c4dc5ae573c3c1e76d372c5f62f03ef7a146cfaaae4ab1b0f4d3d5e2244968
+  md5: c6006bc9b34c8fda7d4a34c77249d625
   depends:
   - python >=3.11
   - pydantic >=2
   - pyyaml
   - python
   license: Apache-2.0
-  size: 26844
-  timestamp: 1796763236369
+  size: 29587
+  timestamp: 1797902915267
 - conda: https://conda.anaconda.org/conda-forge/linux-64/ffmpeg-9.1.0-gpl_hac98dcb_900.conda
   sha256: e3a957ad108bddfd78bd2b03f7bd67c581520d8a92de1bf48fba4f047de40400
   md5: c767293cccf2ec13f0a0281540da6a06
@@ -8755,15 +8755,15 @@ packages:
   - pkg:pypi/tokenizers?source=hash-mapping
   size: 2541157
   timestamp: 1794778060085
-- conda: https://conda.anaconda.org/ga-fdp/linux-64/toksearch-2.27.0-py313h7eb5d7c_0.conda
-  sha256: 17bf79f6e11f56a120ecc90603ba891a85e00ce14c8729c188315fb689db0879
-  md5: 0a00869ab7e4d337bbaeaaf13651ef1b
+- conda: https://conda.anaconda.org/ga-fdp/label/staging/linux-64/toksearch-2.29.0-py313h7eb5d7c_0.conda
+  sha256: 2758a88ca4acc9a085e89265caa7dd083c2a815dde6e2dc41ad9c57d1b259fe3
+  md5: de3c6aa52e46ac7b7e344edfa3bb670d
   depends:
   - python 3.13.*
   - mdsplus >=7.160.3,<8
   - mdsip-pelican >=0.5.0
   - mdsip-fdp >=0.5.0
-  - fdp-schema >=0.5.0
+  - fdp-schema >=0.8.0
   - numpy >=1.22,<3
   - pymssql
   - ray-core
@@ -8785,18 +8785,18 @@ packages:
   - matplotlib
   - plotly
   - python-kaleido
-  - libgcc >=16
   - __glibc >=2.28,<3.0.a0
-  - python_abi 3.13.* *_cp313
+  - libgcc >=16
   - numpy >=1.25,<3
+  - python_abi 3.13.* *_cp313
   constrains:
   - ptdata >=2.9.0
   license: Apache-2.0
-  size: 5548473
-  timestamp: 1797634350148
+  size: 5573502
+  timestamp: 1797962149628
 - pypi: ./
   name: toksearch-d3d
-  version: 0.18.3+21.g830003e
+  version: 0.18.5+3.g6ce60e2
   sha256: 90c895b3b9c6c9718b5b34d59ff54c4fe22a0b64ba7126a28ae44b16c4de02d8
   requires_dist:
   - imas-composer ; extra == 'imas'
