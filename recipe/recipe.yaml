@@ -71,6 +71,8 @@ requirements:
     # when unreachable, leaves d3drdb unsettled in every pipeline.
     # 2.27.0: MdsSignal.gather(tree_shot=), which CakeSignal calls to open
     # a CAKE tree at its upload id.
+    # 2.29.0: Signal.device and MdsSignal(device=); Pipeline settles its
+    # device from bound signals, which the DIII-D classes rely on.
     - toksearch >=2.29.0
     - python-duckdb >=1.5,<2
     # conda-forge's osx-arm64 extension cannot be installed (re-signing its
@@ -83,7 +85,8 @@ requirements:
     - if: noarch_platform == "osx"
       then:
         - __osx
-        # 2.27.0: gather(tree_shot=) for CakeSignal (see above).
+        # 2.29.0: Signal.device for the d3d binding; 2.27.0: gather(tree_shot=)
+        # for CakeSignal (see above).
         - toksearch >=2.29.0
     - sqlglot >=30
     # d3d.yaml declares a sql_snapshot locator. An older fdp-schema rejects
