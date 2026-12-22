@@ -28,11 +28,13 @@ that rather than wrapping the test.
    configured identically produce equal, canonically serializable ones.
 """
 
+import os
 import unittest
+from unittest import mock
 
 from toksearch.provenance import canonical_json
 
-from toksearch_d3d import PtDataSignal, RDataSignal
+from toksearch_d3d import CakeSignal, PtDataSignal, RDataSignal
 
 
 class TestPtDataSignalSpec(unittest.TestCase):
@@ -202,3 +204,34 @@ class TestImasSignalSpec(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestDevice(unittest.TestCase):
+    """Every DIII-D signal class is bound to d3d, and builds anywhere."""
+
+    def _clean(self):
+        base = {k: v for k, v in os.environ.items()
+                if not k.startswith("FDP_DEV_") and k != "FDP_DEFAULT_DEVICE"}
+        return mock.patch.dict(os.environ, dict(base, FDP_DEFAULT_DEVICE="cmod"),
+                               clear=True)
+
+    def test_classes(self):
+        from toksearch_d3d.pcssetup.signal import PcsSetupSignal
+        from toksearch_d3d.signal.imas import ImasSignal
+        for cls in (PtDataSignal, RDataSignal, PcsSetupSignal, ImasSignal):
+            with self.subTest(cls=cls.__name__):
+                self.assertEqual(cls.device, "d3d")
+
+    def test_cake_signal_is_d3d_and_builds_outside_fdp_run(self):
+        with self._clean():
+            sig = CakeSignal(r"\ipmhd", "eq", location="/x")
+            self.assertEqual(sig.device, "d3d")
+            self.assertEqual(sig.spec()["device"], "d3d")
+
+    def test_a_pipeline_of_ptdata_reads_d3d(self):
+        from toksearch import Pipeline
+        with self._clean(), mock.patch.dict(
+                os.environ, {"FDP_DEV_D3D_PTDATA_LOC": "1"}):
+            pipe = Pipeline([198873])
+            pipe.fetch("ip", PtDataSignal("ip"))
+            self.assertEqual(pipe._settings.device, "d3d")
