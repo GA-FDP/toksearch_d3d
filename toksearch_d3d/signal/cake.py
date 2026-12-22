@@ -86,7 +86,8 @@ class CakeSignal(MdsSignal):
                             "CakeSignal.runs(shot) lists a shot's runs")
 
         super().__init__(expression, tree, location=location, dims=dims,
-                         data_order=data_order, fetch_units=fetch_units)
+                         data_order=data_order, fetch_units=fetch_units,
+                         device="d3d")
         self.treename = tree
         self.tag = type(self).default_tag if tag is None else str(tag)
         self.run = (None if run is None
