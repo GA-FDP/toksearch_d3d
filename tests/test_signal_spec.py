@@ -202,10 +202,6 @@ class TestImasSignalSpec(unittest.TestCase):
         canonical_json(sig.spec())
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestDevice(unittest.TestCase):
     """Every DIII-D signal class is bound to d3d, and builds anywhere."""
 
@@ -235,3 +231,7 @@ class TestDevice(unittest.TestCase):
             pipe = Pipeline([198873])
             pipe.fetch("ip", PtDataSignal("ip"))
             self.assertEqual(pipe._settings.device, "d3d")
+
+
+if __name__ == "__main__":
+    unittest.main()
